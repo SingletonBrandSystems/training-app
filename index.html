@@ -270,6 +270,11 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=(s,o)=>pd(s).toLocaleDateString(undefined,o);
+function syncCard(){const q=SY.get(),on=SY.on();const ago=q.last?new Date(q.last).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+ return`<div class="card" style="display:grid;gap:8px;margin-top:12px"><b>Sync to your Google Sheet</b><p class="note">${on?(q.dirty?'Waiting for a connection to sync.':ago?'Last sent '+esc(ago)+'. Each session and morning check syncs on its own.':'Connected. Tap Sync now to send your log.'):'Paste the web app link and sync key from your coach. They stay on this phone only.'}</p>
+ <input id="syurl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Web app link (script.google.com/…/exec)" value="${esc(q.url||'')}">
+ <input id="sykey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Sync key" value="${esc(q.key||'')}">
+ <button class="btn" id="sysave">${on?'Sync now':'Save and sync'}</button></div>`}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const img=n=>n?`<img class="art" src="img/${n}.png" alt="">`:`<svg viewBox="0 0 64 64" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 8c0 14 2 24 2 34 0 6 4 12 12 12h12c4 0 6-3 6-6s-3-5-7-6l-11-3c-3-1-4-4-4-8V8"/><path d="M34 54v-2M42 54v-2M48 54v-2"/></svg>`;
 const blockKey=b=>Array.isArray(b)?b[0]:b;
@@ -326,6 +331,7 @@ V.progress=()=>{
  <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center"><div><div class="big">${sessions}</div><span class="note">sessions</span></div><div><div class="big">${walks}</div><span class="note">walk minutes</span></div><div><div class="big">${Object.keys(checks).length}</div><span class="note">morning checks</span></div></div>
  <h2 class="sec">Low-back tightness, mornings</h2><div class="card"><div class="bars">${bars}</div><p class="note" style="margin-top:8px">Orange means above 3. Two orange mornings in a row: drop the long-lever bridge first.</p></div>
  <div class="card" style="display:grid;gap:8px;margin-top:18px"><b>Share with your coach</b><p class="note">Copies your whole log so you can paste it into Claude.</p><button class="btn" id="copylog">Copy log for coach</button><button class="btn ghost" id="implog">Import a log</button><textarea id="impbox" hidden placeholder="Paste a log here, then tap Import again"></textarea></div>
+ ${syncCard()}
  <h2 class="sec">Session log</h2>${sorted.length?`<div class="entries">${sorted.map(r=>{const nm=BL[r.m]?.n||LEG[r.m]||r.m;const extra=r.m==='walk'&&r.mins?` · ${esc(r.mins)} min${r.inc!==''&&r.inc!=null?` at ${esc(r.inc)}%`:''}`:r.lifts?' · '+r.lifts.filter(l=>l.w||l.r).map(l=>`${esc(EX[l.x]?.n.split(' ').slice(-2).join(' '))} ${esc(l.w)}×${esc(l.r)}`).join(', '):'';
   return `<div class="ent" data-id="${esc(r.id)}"><b>${esc(nm)}</b>${r.p!=null&&r.p!==''?`<span class="pill${+r.p>3?' hi':''}">pain ${esc(r.p)}/10</span>`:'<span></span>'}<span class="s">${esc(fmt(r.d,{weekday:'short',month:'short',day:'numeric'}))}${extra}${r.n?' · '+esc(r.n):''}</span>
   <select data-act="am" aria-label="Next morning">${[['','Next morning?'],['better','Next morning: better'],['same','Next morning: same'],['worse','Next morning: worse']].map(([v,l])=>`<option value="${v}"${(r.am||'')===v?' selected':''}>${l}</option>`).join('')}</select><button class="x" data-act="del" aria-label="Remove entry" style="width:36px;height:36px;background:none;color:var(--soft)">${rmArm===r.id?'?':'×'}</button></div>`}).join('')}</div>`:`<div class="empty">Nothing logged yet. Finish any block on the Today tab and it shows up here.</div>`}`};
@@ -356,6 +362,7 @@ $('#view').addEventListener('click',e=>{
  const del=e.target.closest('[data-act=del]');if(del){const id=del.closest('.ent').dataset.id;if(rmArm!==id){rmArm=id;render();toast('Tap ? to remove that entry');return}rmArm=null;if(db)db.doc('log/'+id).delete().catch(()=>toast("Couldn't remove it"));return}
 });
 $('#view').addEventListener('click',async e=>{
+ if(e.target.closest('#sysave')){const q=SY.get();const u=$('#syurl').value.trim(),k=$('#sykey').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('That link should start with https://script.google.com');return}q.url=u;q.key=k;SY.put(q);const ok=await SY.now(true);render();return}
  if(e.target.closest('#copylog')){const t='TRAINING LOG '+window.__exportLog();try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to your coach.')}catch(err){const b=$('#impbox');b.hidden=false;b.value=t;b.select();toast('Select all and copy')}}
  if(e.target.closest('#implog')){const b=$('#impbox');if(b.hidden||!b.value.trim()){b.hidden=false;b.value='';b.focus();return}try{window.__importLog(b.value.trim().replace(/^TRAINING LOG /,''));b.value='';b.hidden=true;toast('Log imported')}catch(err){toast("That didn't look like a log")}}
 });
@@ -486,8 +493,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- update check ---------- */
-const BUILD='1797472254';
-async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
+const BUILD='1797472678';
+async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='1797472678'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
 $('#upd').addEventListener('click',()=>location.reload());
@@ -599,12 +606,25 @@ const store=(()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){r
 if(!store.checkins&&!store.log)store.checkins={'2026-12-16':{back:'same',backPain:0,d:'2026-12-16',elbows:'same',knees:'same',shoulders:'same',soleus:'same',t:1797445630980}};
 const subs={};
 const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast('Phone storage is full or blocked')}};
-const emit=c=>(subs[c]||[]).forEach(f=>f(snap(c)));
+/* sync to the private Google Sheet (URL and key live only on this phone) */
+const SY={get(){try{return JSON.parse(localStorage.getItem('train.sync'))||{}}catch(e){return{}}},put(q){localStorage.setItem('train.sync',JSON.stringify(q))},t:0,
+ on(){const q=SY.get();return!!(q.url&&q.key)},
+ soon(){if(!SY.on())return;clearTimeout(SY.t);SY.t=setTimeout(()=>SY.now(),1500)},
+ async now(manual){const q=SY.get();if(!q.url||!q.key){if(manual)toast('Add the sync link and key first');return false}
+  const del=q.del||[],delC=q.delC||[];
+  const body=JSON.stringify({k:q.key,log:store.log||{},checkins:store.checkins||{},del,delCheckins:delC});
+  try{await fetch(q.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+   const n=SY.get();n.del=(n.del||[]).filter(x=>!del.includes(x));n.delC=(n.delC||[]).filter(x=>!delC.includes(x));n.last=Date.now();n.dirty=false;SY.put(n);if(manual)toast('Sent to your sheet');return true}
+  catch(e){const n=SY.get();n.dirty=true;SY.put(n);if(manual)toast('No connection. It will retry.');return false}}};
+addEventListener('online',()=>{if(SY.get().dirty)SY.now()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.get().dirty)SY.now()});
+window.__sync=SY;
+const emit=c=>{(subs[c]||[]).forEach(f=>f(snap(c)));if(c==='log'||c==='checkins')SY.soon()};
 const snap=c=>({docs:Object.entries(store[c]||{}).map(([id,v])=>({id,data:()=>v}))});
 const LDB={doc(path){const[c,id]=path.split('/');return{
  async set(v){(store[c]??={})[id]=JSON.parse(JSON.stringify(v));persist();emit(c)},
  async update(v){(store[c]??={})[id]={...(store[c][id]||{}),...v};persist();emit(c)},
- async delete(){if(store[c])delete store[c][id];persist();emit(c)}}},
+ async delete(){if(store[c])delete store[c][id];persist();emit(c);if(c==='log'||c==='checkins'){const q=SY.get();q[c==='log'?'del':'delC']=[...new Set([...(q[c==='log'?'del':'delC']||[]),id])];SY.put(q);SY.soon()}}}},
  collection(c){return{onSnapshot(f){(subs[c]??=[]).push(f);f(snap(c));return()=>{}}}}};
 window.__exportLog=()=>JSON.stringify(store);
 window.__importLog=t=>{const o=JSON.parse(t);for(const c of['log','checkins','prefs'])if(o[c])store[c]={...(store[c]||{}),...o[c]};persist();['log','checkins','prefs'].forEach(emit)};
