@@ -55,15 +55,26 @@ final class WebModel: NSObject, ObservableObject {
         VoicePack.installBundled()
         Task {
             _ = await VoicePack.updateFromLive()
-            await Nudges.reschedule(askPermission: true)
+            scheduleNudges(after: 0)
         }
     }
 
     private var nudgeTask: Task<Void, Never>?
     /// Re-plans the day's spoken nudges shortly after anything changes.
     func scheduleNudges(after delay: Double = 2) {
-        nudgeTask?.cancel()
+        let previous = nudgeTask
+        previous?.cancel()
+        // Background time, so iOS doesn't pause the app between clearing the old nudges and adding the new ones.
+        var bg = UIBackgroundTaskIdentifier.invalid
+        let end = { @MainActor in
+            guard bg != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(bg)
+            bg = .invalid
+        }
+        bg = UIApplication.shared.beginBackgroundTask(withName: "nudges") { MainActor.assumeIsolated { end() } }
         nudgeTask = Task {
+            defer { end() }
+            await previous?.value   // one reschedule at a time
             try? await Task.sleep(nanoseconds: UInt64(delay * 1e9))
             if Task.isCancelled { return }
             await Nudges.reschedule(askPermission: true)
