@@ -269,6 +269,11 @@ const AREAS=[['knees','Knees'],['shoulders','Shoulders'],['elbows','Elbows'],['b
 const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
 
 /* ---------- helpers ---------- */
+/* native iPhone app bridge: storage lives in the app, not in localStorage */
+const NB=!!window.webkit?.messageHandlers?.train,NK=NB?(window.__trainKV||{}):null;
+const NAT=m=>{if(NB)try{window.webkit.messageHandlers.train.postMessage(m)}catch(e){}};
+const KV={get(k){if(NK)return Object.prototype.hasOwnProperty.call(NK,k)?NK[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
+ set(k,v){if(NK){NK[k]=v;NAT({t:'kv',k,v});return}localStorage.setItem(k,v)}};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -379,7 +384,7 @@ async function saveCheck(d){const c=draftCheck;if(c.backPain==null){toast('Tap a
 /* ---------- player ---------- */
 let P=null,tick=null,actx=null,wl=null;
 const beep=(f=880,ms=120)=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.18,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+ms/1000);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}};
-const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const buzz=p=>{if(NB){NAT({t:'buzz',n:Array.isArray(p)?2:1});return}try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function buildSteps(k,min){const B=BL[k],s=[];
  if(B.k==='holds'){for(const id of B.ex){const n=setsFor(B,id);for(let i=1;i<=n;i++)for(const side of EX[id].side?['Left','Right']:[null])s.push({t:'hold',id,set:i,sets:n,side,rest:B.rest})}}
  else if(B.k==='lift'){B.ex.forEach((id,j)=>s.push({t:'lift',id,rest:j<B.ex.length-1?120:0}))}
@@ -392,7 +397,7 @@ function buildSteps(k,min){const B=BL[k],s=[];
 function groupsOf(steps){const gs=[];steps.forEach((s,j)=>{if(s.t==='finish'||s.t==='review')return;const g=gs[gs.length-1];if(g&&g.id===s.id&&g.t===s.t)g.ix.push(j);else gs.push({id:s.id,t:s.t,ix:[j],s})});return gs}
 function openBlock(k,d,min){stopTick();P={k,d,min,steps:buildSteps(k,min),i:0,mode:'ready',ov:BL[k].k!=='walk'&&BL[k].k!=='review',left:0,end:0,lifts:{},walk:{start:0,acc:0,run:false,mins:'',inc:''},pain:null,note:''};
  $('#pl').classList.add('on');document.body.style.overflow='hidden';wake();drawP()}
-function closeP(){stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
+function closeP(){stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}NAT({t:'hush'});NAT({t:'awake',on:false});$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -496,23 +501,25 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
+if(NB)document.documentElement.classList.add('native');
+if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797517502';
-async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
+const BUILD='1797534415';
+async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#updgo').addEventListener('click',()=>{$('#upd').hidden=true;location.reload()});
 $('#updx').addEventListener('click',async()=>{$('#upd').hidden=true;try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m)sessionStorage.setItem('updSkip',m[1])}catch(e){}});
 /* ---------- keep screen awake ---------- */
-async function wake(){if(!ao('awake'))return;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener?.('release',()=>{wl=null})}else if(!wake.warned){wake.warned=1;toast('This phone can\'t keep the screen on. Set Auto-Lock to Never in Settings.')}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&!P.view&&!wl)wake();if(document.visibilityState==='visible')A.ctx?.resume?.()});
+async function wake(){if(!ao('awake'))return;if(NB){NAT({t:'awake',on:true});return}try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener?.('release',()=>{wl=null})}else if(!wake.warned){wake.warned=1;toast('This phone can\'t keep the screen on. Set Auto-Lock to Never in Settings.')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&!P.view&&!wl&&!NB)wake();if(document.visibilityState==='visible')A.ctx?.resume?.()});
 /* ---------- progress, overview, audio ---------- */
 const GEAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
 const LIST='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
 const PK='train.prog';
-const progAll=()=>{try{return JSON.parse(localStorage.getItem(PK))||{}}catch(e){return{}}};
-const progSave=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+const progAll=()=>{try{return JSON.parse(KV.get(PK))||{}}catch(e){return{}}};
+const progSave=o=>{try{KV.set(PK,JSON.stringify(o))}catch(e){}};
 function progOf(d,k){return progAll()[d+'|'+k]||[]}
 function setProg(d,k,arr){const o=progAll();if(arr.length)o[d+'|'+k]=arr;else delete o[d+'|'+k];progSave(o)}
 function clearProg(d,k){setProg(d,k,[])}
@@ -565,7 +572,7 @@ let TM0=0;function tempoStop(){if(TM){clearInterval(TM.h);TM0=TM.rep;TM=null}}
 
 /* audio */
 const vq=v=>(/^ava/i.test(v.name)?.5:0)+(/premium/i.test(v.name)?3:/enhanced/i.test(v.name)?2:/^(Ava|Zoe|Evan|Nathan|Samantha|Allison|Tom|Susan|Serena|Daniel|Karen)/i.test(v.name)?1:0);
-function enVoices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!/novelty|whisper|bells|bubbles|organ|zarvox|trinoids|cellos|bahh|boing|deranged|hysterical|jester|albert|bad news|good news|superstar|wobble|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name))}catch(e){return[]}}
+function enVoices(){if(NB&&window.__trainVoices)return window.__trainVoices;try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!/novelty|whisper|bells|bubbles|organ|zarvox|trinoids|cellos|bahh|boing|deranged|hysterical|jester|albert|bad news|good news|superstar|wobble|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices(),vn=ao('voiceName');if(vn){const v=vs.find(x=>x.name===vn);if(v)return v}return vs.slice().sort((a,b)=>vq(b)-vq(a)||(b.lang==='en-US')-(a.lang==='en-US'))[0]||null}
 try{speechSynthesis.onvoiceschanged=()=>{if($('#set').classList.contains('on'))openSettings()}}catch(e){}
 const AD={awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
@@ -577,7 +584,7 @@ const A={ctx:null,
  this.el.play().catch(()=>{});
  this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state!=='running')this.ctx.resume();if(!this.sp&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);this.sp=1}}catch(e){}},
  tone(f,ms,at=0,v=1,f2){if(!ao('sound'))return;try{const c=this.ctx;if(!c)return;const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+ms/1000);o.connect(g);g.connect(c.destination);const V=.35*ao('vol')*v;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(V,t+.01);g.gain.setValueAtTime(V,t+Math.max(.01,ms/1000-.04));g.gain.linearRampToValueAtTime(0,t+ms/1000);o.start(t);o.stop(t+ms/1000+.02)}catch(e){}},
- say(t){if(!ao('voice')||!window.speechSynthesis||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=Math.min(1,ao('vol')+.2);const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=/premium|enhanced/i.test(v?.name||'')||v?.localService===false?1:1.05;speechSynthesis.speak(u)}catch(e){}},
+ say(t){if(!ao('voice')||!t)return;if(NB){NAT({t:'say',text:t,voice:bestVoice()?.name||'',vol:Math.min(1,ao('vol')+.2)});return}if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=Math.min(1,ao('vol')+.2);const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=/premium|enhanced/i.test(v?.name||'')||v?.localService===false?1:1.05;speechSynthesis.speak(u)}catch(e){}},
  go(t){this.tone(660,120);this.tone(990,180,.13);this.say(t||'Go')},
  tick(){if(ao('ticks'))this.tone(700,45,0,.45)},
  second(c,rest){if(c<=3){this.tone(rest?620:880,90,0);this.tone(rest?620:880,90,.5);if(ao('voice'))this.say(String(c))}else if(c%10===0&&ao('voice')&&!rest&&c>=10){this.tick()}else this.tick()},
@@ -596,10 +603,10 @@ function openSettings(){const el=$('#set');const vs=enVoices().sort((a,b)=>vq(b)
  <label class="srow"><span><b>Volume</b></span><input type="range" min="0.1" max="1" step="0.1" data-a="vol" value="${ao('vol')}"></label>
  <div class="srow"><span><b>Lift tempo</b><span class="nd">Seconds up and down</span></span><span class="stp"><button data-s="up-">−</button><b>${ao('up')??2}s up</b><button data-s="up+">+</button><button data-s="dn-">−</button><b>${ao('down')??3}s down</b><button data-s="dn+">+</button></span></div>
  ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName" style="max-width:62%"><option value="">Best available${bv&&!ao('voiceName')?' ('+esc(bv.name)+')':''}</option>${vs.map(v=>`<option value="${esc(v.name)}"${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}${vq(v)>=3?' ★★':vq(v)>=2?' ★':''}</option>`).join('')}</select></label>`:''}
- ${hasHQ?'':`<div class="srow" style="display:block"><b>Want a more natural voice?</b><span class="nd" style="margin-top:4px">On iPhone (iOS 26): Settings › Accessibility › Read &amp; Speak › Voices › English. On iOS 18 the middle step is called Spoken Content. Open a voice such as Ava or Samantha and tap the cloud icon next to its Premium version (or Enhanced) to download it (free, Wi-Fi, a few hundred MB). Then fully close and reopen this app and check the Voice list above. iOS doesn't always let web apps use downloaded voices, so if it isn't listed, this app can't reach it.</span></div>`}
+ ${hasHQ?'':`<div class="srow" style="display:block"><b>Want a more natural voice?</b><span class="nd" style="margin-top:4px">On iPhone (iOS 26): Settings › Accessibility › Read &amp; Speak › Voices › English. On iOS 18 the middle step is called Spoken Content. Open a voice such as Ava or Samantha and tap the cloud icon next to its Premium version (or Enhanced) to download it (free, Wi-Fi, a few hundred MB). Then fully close and reopen this app and check the Voice list above. ${NB?'':"iOS doesn't always let web apps use downloaded voices, so if it isn't listed, this app can't reach it."}</span></div>`}
  <button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button><button class="btn ghost" data-s="testv" style="margin-top:8px">Hear the voice</button>
  <p class="note" style="margin-top:10px">No sound on iPhone? Turn the volume up. If it's still silent, flip the silent switch off.</p></div>`;el.classList.add('on')}
-$('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
+$('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null;NAT({t:'awake',on:false})}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
 $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b){if(e.target.id==='set')$('#set').classList.remove('on');return}const s=b.dataset.s;prefs.audio=prefs.audio||{};
  if(s==='close'){$('#set').classList.remove('on');if(P&&!P.view)drawP();return}
  if(s==='testv'){A.unlock();A.say('Rest 30 seconds. Next up, wall sit. Three, two, one, go.');return}
@@ -608,18 +615,18 @@ $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 
 /* ---------- local storage db (standalone) ---------- */
 const LS='train.v1';
-const store=(()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}})();
+const store=(()=>{try{return JSON.parse(KV.get(LS))||{}}catch(e){return{}}})();
 if(!store.checkins&&!store.log)store.checkins={'2026-12-16':{back:'same',backPain:0,d:'2026-12-16',elbows:'same',knees:'same',shoulders:'same',soleus:'same',t:1797445630980}};
 const subs={};
-const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast('Phone storage is full or blocked')}};
+const persist=()=>{try{KV.set(LS,JSON.stringify(store))}catch(e){toast('Phone storage is full or blocked')}};
 /* sync to the private Google Sheet (URL and key live only on this phone) */
-const SY={get(){try{return JSON.parse(localStorage.getItem('train.sync'))||{}}catch(e){return{}}},put(q){localStorage.setItem('train.sync',JSON.stringify(q))},t:0,
+const SY={get(){try{return JSON.parse(KV.get('train.sync'))||{}}catch(e){return{}}},put(q){KV.set('train.sync',JSON.stringify(q))},t:0,
  on(){const q=SY.get();return!!(q.url&&q.key)},
  soon(){if(!SY.on())return;clearTimeout(SY.t);SY.t=setTimeout(()=>SY.now(),1500)},
  async now(manual){const q=SY.get();if(!q.url||!q.key){if(manual)toast('Add the sync link and key first');return false}
   const del=q.del||[],delC=q.delC||[];
   const body=JSON.stringify({k:q.key,log:store.log||{},checkins:store.checkins||{},del,delCheckins:delC});
-  try{await fetch(q.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+  try{if(NB){const res=await window.webkit.messageHandlers.trainReply.postMessage({t:'post',url:q.url,body});if(!res||!res.ok)throw new Error('offline')}else await fetch(q.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
    const n=SY.get();n.del=(n.del||[]).filter(x=>!del.includes(x));n.delC=(n.delC||[]).filter(x=>!delC.includes(x));n.last=Date.now();n.dirty=false;SY.put(n);if(manual)toast('Sent to your sheet');return true}
   catch(e){const n=SY.get();n.dirty=true;SY.put(n);if(manual)toast('No connection. It will retry.');return false}}};
 addEventListener('online',()=>{if(SY.get().dirty)SY.now()});
@@ -633,12 +640,17 @@ const LDB={doc(path){const[c,id]=path.split('/');return{
  async delete(){if(store[c])delete store[c][id];persist();emit(c);if(c==='log'||c==='checkins'){const q=SY.get();q[c==='log'?'del':'delC']=[...new Set([...(q[c==='log'?'del':'delC']||[]),id])];SY.put(q);SY.soon()}}}},
  collection(c){return{onSnapshot(f){(subs[c]??=[]).push(f);f(snap(c));return()=>{}}}}};
 window.__exportLog=()=>JSON.stringify(store);
+/* native app: Home Screen widget data, deep links, store changed by the widget */
+function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:PLAN.map(p=>({d:p.d,t:p.t,b:p.b.map(b=>{const k=blockKey(b);return{k,n:BL[k].n,min:blockMin(b),done:doneOn(p.d,k)}})}))})}catch(e){}}
+window.__trainUpdateReady=()=>{if(!P)$('#upd').hidden=false};
+window.__trainOpen=k=>{if(P&&!P.view)return;if(P)closeP();sel=null;if(location.hash!=='#today')location.hash='today';render();const d=today(),p=planDay(d),b=p&&p.b.find(x=>blockKey(x)===k);if(b)openBlock(k,d,blockMin(b))};
+window.__trainKVUpdate=kv=>{if(!NK)return;Object.assign(NK,kv);let o={};try{o=JSON.parse(NK[LS]||'{}')}catch(e){}for(const c of['log','checkins','prefs']){store[c]=o[c]||{};emit(c)}};
 window.__importLog=t=>{const o=JSON.parse(t);for(const c of['log','checkins','prefs'])if(o[c])store[c]={...(store[c]||{}),...o[c]};persist();['log','checkins','prefs'].forEach(emit)};
 
 /* ---------- boot ---------- */
 render();
 {const d=LDB;db=d;const done=()=>{loaded=true;if(!P)render()};
- d.collection('log').onSnapshot(s=>{log=s.docs.map(x=>({id:x.id,...x.data()}));done()});
+ d.collection('log').onSnapshot(s=>{log=s.docs.map(x=>({id:x.id,...x.data()}));done();pushWidget()});
  d.collection('checkins').onSnapshot(s=>{checks={};for(const x of s.docs){const v=x.data();checks[v.d||x.id]=v}done()});
  d.collection('prefs').onSnapshot(s=>{for(const x of s.docs)if(x.id==='main')prefs={holds:{...(x.data().holds||{})},audio:{...(x.data().audio||{})},order:{...(x.data().order||{})}};if(!P)render()});}
 }
