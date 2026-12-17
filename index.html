@@ -42,6 +42,8 @@ h1{font-size:clamp(32px,8vw,40px)}
 .blk b{display:block;font-size:18px;font-stretch:85%;font-weight:800;line-height:1.15}
 .blk span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 .chk{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center}
+.blk .chk{display:grid;place-items:center;margin:0;padding:0}
+.blk .chk svg{display:block}
 .blk.done .chk{background:var(--done);border-color:var(--done)}
 .blk.done b{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
 :root[data-theme=dark] .art{filter:invert(1) hue-rotate(180deg)}
