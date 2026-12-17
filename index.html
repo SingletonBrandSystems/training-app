@@ -183,6 +183,7 @@ textarea{min-height:80px;resize:vertical}
 .stp button{width:36px;height:36px;border:0;border-radius:10px;background:var(--tint);color:var(--acc);font-weight:900;font-size:18px}
 .stp b{font-size:14px}
 .pbar .x[data-p=ovw],.pbar .x[data-p=sound]{width:40px;height:40px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:50;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;padding:12px 18px;min-height:44px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -198,6 +199,7 @@ textarea{min-height:80px;resize:vertical}
 </nav></div>
 <div class="pl" id="pl" role="dialog" aria-modal="true" aria-label="Session"><div class="pw" id="pw"></div></div>
 <div class="set" id="set" role="dialog" aria-modal="true" aria-label="Sound settings"></div>
+<button id="upd" hidden class="upd">New version ready · tap to update</button>
 <div class="status" id="st" role="status"></div>
 
 <script>
@@ -454,6 +456,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 
+
+/* ---------- update check ---------- */
+const BUILD='1797465842';
+async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,1500);
+$('#upd').addEventListener('click',()=>location.reload());
 /* ---------- keep screen awake ---------- */
 async function wake(){if(!ao('awake'))return;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener?.('release',()=>{wl=null})}else if(!wake.warned){wake.warned=1;toast('This phone can\'t keep the screen on. Set Auto-Lock to Never in Settings.')}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&!P.view&&!wl)wake();if(document.visibilityState==='visible')A.ctx?.resume?.()});
