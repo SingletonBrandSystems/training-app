@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import WebKit
@@ -53,6 +54,12 @@ final class WebModel: NSObject, ObservableObject {
         refreshUserScript()
         load()
         VoicePack.installBundled()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            let type = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+            guard type == .ended else { return }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            MainActor.assumeIsolated { self?.js("window.__trainAudioKick&&window.__trainAudioKick()") }
+        }
         Task {
             _ = await VoicePack.updateFromLive()
             scheduleNudges(after: 0)
@@ -78,6 +85,8 @@ final class WebModel: NSObject, ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(delay * 1e9))
             if Task.isCancelled { return }
             await Nudges.reschedule(askPermission: true)
+            // A permission prompt can pause the page's sound effects; wake them.
+            js("window.__trainAudioKick&&window.__trainAudioKick()")
         }
     }
 
@@ -159,6 +168,7 @@ final class WebModel: NSObject, ObservableObject {
 
     func becameActive() {
         let changed = TrainShared.defaults.double(forKey: TrainShared.changedKey)
+        js("window.__trainAudioKick&&window.__trainAudioKick()")
         if changed > seenChange {
             // The widget marked something done while the app was away: hand the new log to the page.
             seenChange = changed
