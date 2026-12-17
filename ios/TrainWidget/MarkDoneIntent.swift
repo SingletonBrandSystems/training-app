@@ -17,6 +17,7 @@ struct MarkDoneIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         TrainShared.markDone(day: day, key: key)
+        await Nudges.reschedule()
         return .result()
     }
 }

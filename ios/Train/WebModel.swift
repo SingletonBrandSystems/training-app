@@ -52,6 +52,22 @@ final class WebModel: NSObject, ObservableObject {
         seenChange = def.double(forKey: TrainShared.changedKey)
         refreshUserScript()
         load()
+        VoicePack.installBundled()
+        Task {
+            _ = await VoicePack.updateFromLive()
+            await Nudges.reschedule(askPermission: true)
+        }
+    }
+
+    private var nudgeTask: Task<Void, Never>?
+    /// Re-plans the day's spoken nudges shortly after anything changes.
+    func scheduleNudges(after delay: Double = 2) {
+        nudgeTask?.cancel()
+        nudgeTask = Task {
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1e9))
+            if Task.isCancelled { return }
+            await Nudges.reschedule(askPermission: true)
+        }
     }
 
     // MARK: loading
@@ -145,6 +161,10 @@ final class WebModel: NSObject, ObservableObject {
             }
         }
         checkForUpdate()
+        Task {
+            if await VoicePack.updateFromLive() { scheduleNudges(after: 0) }
+        }
+        scheduleNudges()
     }
 
     /// train://open/<block> opens that block of today's plan; train://today just shows today.
@@ -181,6 +201,7 @@ final class WebModel: NSObject, ObservableObject {
         lastWidget = enc
         data.save()
         WidgetCenter.shared.reloadAllTimelines()
+        scheduleNudges()
     }
 }
 
@@ -193,6 +214,7 @@ extension WebModel: WKScriptMessageHandler {
             kv[k] = v
             TrainShared.defaults.set(v, forKey: k)
             refreshUserScript()
+            if k == TrainShared.logKey { scheduleNudges() }
         case "widget":
             saveWidget(body)
         case "say":
@@ -200,6 +222,13 @@ extension WebModel: WKScriptMessageHandler {
                                volume: (body["vol"] as? NSNumber)?.floatValue ?? 1)
         case "hush":
             Speaker.shared.hush()
+        case "cues":
+            Speaker.shared.setCues(body["list"] as? [[String: Any]] ?? [], voice: body["voice"] as? String ?? "",
+                                   volume: (body["vol"] as? NSNumber)?.floatValue ?? 1)
+        case "nudgeTest":
+            let clips = Nudges.sample()
+            if clips.isEmpty { Speaker.shared.say("There's no plan for today yet.", voice: "", volume: 1) }
+            else { Speaker.shared.play(clips) }
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
         case "buzz":

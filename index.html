@@ -452,7 +452,9 @@ function run(){stopTick();let lastSec=Math.ceil(P.left);tick=setInterval(()=>{if
  const arc=$('#arc'),big=$('#big');const s=P.steps[P.i];const tot=P.mode==='rest'?s.rest:stepDur(s);
  if(arc)arc.setAttribute('stroke-dashoffset',(CIRC*(1-P.left/tot)).toFixed(1));if(big)big.textContent=fs(c);
  if(P.left<=0){stopTick();if(P.mode==='hold'){A.end();buzz([120,80,120]);markDone(P.i);const n=P.steps[P.i+1];if(s.rest&&n&&(n.t==='hold')){startRest(s.rest)}else{A.say(n&&n.t!=='finish'?'Done. Next, '+stepName(n):'Done');next()}}else{A.end(true);P.i++;P.mode='ready';if(P.steps[P.i].t==='hold'){startHold()}else{A.say('Go')}drawP()}}},200)}
-function startRest(sec){P.mode='rest';P.left=sec;P.end=Date.now()+sec*1000;const n=P.steps[P.i+1];A.say(`Rest ${sec>=60?(sec/60)+' minute'+(sec>60?'s':''):sec+' seconds'}.${n?' Next, '+stepName(n)+'.':''}`);drawP();run()}
+function startWalkTick(){stopTick();const w=P.walk;tick=setInterval(()=>{if(!P||!P.walk.run)return;const el=w.acc+Date.now()-w.start;const big=$('#big'),arc=$('#arc');if(big)big.textContent=`${Math.floor(el/60000)}:${pad(Math.floor(el/1000)%60)}`;if(arc)arc.setAttribute('stroke-dashoffset',(CIRC*(1-Math.min(1,el/(P.min*60000)))).toFixed(1));if(el>=P.min*60000&&!w.dinged){w.dinged=1;A.end();A.say(P.min+' minutes. Target reached.');buzz([120,80,120])}},500)}
+const restText=sec=>`Rest ${sec>=60?(sec/60)+' minute'+(sec>60?'s':''):sec+' seconds'}`;
+function startRest(sec){P.mode='rest';P.left=sec;P.end=Date.now()+sec*1000;const n=P.steps[P.i+1];A.say(`${restText(sec)}.${n?' Next, '+stepName(n)+'.':''}`);drawP();run()}
 function next(){stopTick();tempoStop();P.i=Math.min(P.i+1,P.steps.length-1);P.mode='ready';drawP();$('#pw').scrollTop=0;$('#pl').scrollTop=0}
 async function savePrefs(){if(!db)return;try{await db.doc('prefs/main').set({holds:prefs.holds||{},audio:prefs.audio||{},order:prefs.order||{}})}catch(e){}}
 function walkInputs(){const m=$('#wm'),i=$('#wi');if(m)P.walk.mins=m.value.trim();if(i)P.walk.inc=i.value.trim()}
@@ -481,7 +483,7 @@ $('#pw').addEventListener('click',async e=>{const b=e.target.closest('[data-p]')
  else if(a==='plus'||a==='minus'){prefs.holds=prefs.holds||{};const v=holdSecs(s.id)+(a==='plus'?5:-5);prefs.holds[s.id]=Math.min(60,Math.max(10,v));drawP();savePrefs()}
  else if(a==='ease'){stopTick();prefs.holds=prefs.holds||{};prefs.holds[s.id]=Math.max(10,holdSecs(s.id)-10);savePrefs();toast(`${EX[s.id].n} now ${holdSecs(s.id)}s. Moving on.`);let j=P.i;while(j<P.steps.length-1&&P.steps[j].id===s.id)j++;P.i=j;P.mode='ready';P.eased=(P.eased||[]).concat(s.id);drawP()}
  else if(a==='lift'){const v=P.lifts[s.id];if(!v||!v.w||!v.r){toast('Add the weight and reps first');return}tempoStop();markDone(P.i);if(s.rest){startRest(s.rest)}else next()}
- else if(a==='walk'){const w=P.walk;if(w.run){w.acc+=Date.now()-w.start;w.run=false;stopTick();walkInputs();drawP()}else{A.unlock();w.start=Date.now();w.run=true;A.go('Walk started');walkInputs();drawP();tick=setInterval(()=>{if(!P||!P.walk.run)return;const el=w.acc+Date.now()-w.start;const big=$('#big'),arc=$('#arc');if(big)big.textContent=`${Math.floor(el/60000)}:${pad(Math.floor(el/1000)%60)}`;if(arc)arc.setAttribute('stroke-dashoffset',(CIRC*(1-Math.min(1,el/(P.min*60000)))).toFixed(1));if(el>=P.min*60000&&!w.dinged){w.dinged=1;A.end();A.say(P.min+' minutes. Target reached.');buzz([120,80,120])}},500)}}
+ else if(a==='walk'){const w=P.walk;if(w.run){w.acc+=Date.now()-w.start;w.run=false;stopTick();walkInputs();drawP()}else{A.unlock();w.start=Date.now();w.run=true;A.go('Walk started');walkInputs();drawP();startWalkTick()}}
  else if(a==='save'){if(P.pain==null){toast('Tap the worst pain number');return}if(!db){toast('Could not save on this device');return}
   const o={d:P.d,m:P.k,p:P.pain,am:'',n:P.note.trim(),t:Date.now()};
   if(P.k==='lift')o.lifts=LIFTS.map(x=>({x,w:P.lifts[x]?.w||'',r:P.lifts[x]?.r||''}));
@@ -504,7 +506,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797534415';
+const BUILD='1797539322';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -575,7 +577,7 @@ const vq=v=>(/^ava/i.test(v.name)?.5:0)+(/premium/i.test(v.name)?3:/enhanced/i.t
 function enVoices(){if(NB&&window.__trainVoices)return window.__trainVoices;try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!/novelty|whisper|bells|bubbles|organ|zarvox|trinoids|cellos|bahh|boing|deranged|hysterical|jester|albert|bad news|good news|superstar|wobble|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices(),vn=ao('voiceName');if(vn){const v=vs.find(x=>x.name===vn);if(v)return v}return vs.slice().sort((a,b)=>vq(b)-vq(a)||(b.lang==='en-US')-(a.lang==='en-US'))[0]||null}
 try{speechSynthesis.onvoiceschanged=()=>{if($('#set').classList.contains('on'))openSettings()}}catch(e){}
-const AD={awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
+const AD={nudges:true,nAM:'07:30',nMid:'12:30',nPM:'18:30',awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
 const ao=k=>prefs.audio?.[k]??AD[k];
 const A={ctx:null,
  unlock(){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -584,7 +586,7 @@ const A={ctx:null,
  this.el.play().catch(()=>{});
  this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state!=='running')this.ctx.resume();if(!this.sp&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);this.sp=1}}catch(e){}},
  tone(f,ms,at=0,v=1,f2){if(!ao('sound'))return;try{const c=this.ctx;if(!c)return;const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+ms/1000);o.connect(g);g.connect(c.destination);const V=.35*ao('vol')*v;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(V,t+.01);g.gain.setValueAtTime(V,t+Math.max(.01,ms/1000-.04));g.gain.linearRampToValueAtTime(0,t+ms/1000);o.start(t);o.stop(t+ms/1000+.02)}catch(e){}},
- say(t){if(!ao('voice')||!t)return;if(NB){NAT({t:'say',text:t,voice:bestVoice()?.name||'',vol:Math.min(1,ao('vol')+.2)});return}if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=Math.min(1,ao('vol')+.2);const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=/premium|enhanced/i.test(v?.name||'')||v?.localService===false?1:1.05;speechSynthesis.speak(u)}catch(e){}},
+ say(t){if(!ao('voice')||!t)return;if(NB){NAT({t:'say',text:t,voice:ao('voiceName'),vol:Math.min(1,ao('vol')+.2)});return}if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=Math.min(1,ao('vol')+.2);const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=/premium|enhanced/i.test(v?.name||'')||v?.localService===false?1:1.05;speechSynthesis.speak(u)}catch(e){}},
  go(t){this.tone(660,120);this.tone(990,180,.13);this.say(t||'Go')},
  tick(){if(ao('ticks'))this.tone(700,45,0,.45)},
  second(c,rest){if(c<=3){this.tone(rest?620:880,90,0);this.tone(rest?620:880,90,.5);if(ao('voice'))this.say(String(c))}else if(c%10===0&&ao('voice')&&!rest&&c>=10){this.tick()}else this.tick()},
@@ -602,13 +604,14 @@ function openSettings(){const el=$('#set');const vs=enVoices().sort((a,b)=>vq(b)
  ${tg('tempoVoice','Speak tempo','Says "up", "down" and the rep count')}
  <label class="srow"><span><b>Volume</b></span><input type="range" min="0.1" max="1" step="0.1" data-a="vol" value="${ao('vol')}"></label>
  <div class="srow"><span><b>Lift tempo</b><span class="nd">Seconds up and down</span></span><span class="stp"><button data-s="up-">−</button><b>${ao('up')??2}s up</b><button data-s="up+">+</button><button data-s="dn-">−</button><b>${ao('down')??3}s down</b><button data-s="dn+">+</button></span></div>
- ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName" style="max-width:62%"><option value="">Best available${bv&&!ao('voiceName')?' ('+esc(bv.name)+')':''}</option>${vs.map(v=>`<option value="${esc(v.name)}"${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}${vq(v)>=3?' ★★':vq(v)>=2?' ★':''}</option>`).join('')}</select></label>`:''}
+ ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName" style="max-width:62%"><option value="">${NB?'Coach voice (natural)':'Best available'+(bv&&!ao('voiceName')?' ('+esc(bv.name)+')':'')}</option>${vs.map(v=>`<option value="${esc(v.name)}"${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}${vq(v)>=3?' ★★':vq(v)>=2?' ★':''}</option>`).join('')}</select></label>`:''}
  ${hasHQ?'':`<div class="srow" style="display:block"><b>Want a more natural voice?</b><span class="nd" style="margin-top:4px">On iPhone (iOS 26): Settings › Accessibility › Read &amp; Speak › Voices › English. On iOS 18 the middle step is called Spoken Content. Open a voice such as Ava or Samantha and tap the cloud icon next to its Premium version (or Enhanced) to download it (free, Wi-Fi, a few hundred MB). Then fully close and reopen this app and check the Voice list above. ${NB?'':"iOS doesn't always let web apps use downloaded voices, so if it isn't listed, this app can't reach it."}</span></div>`}
- <button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button><button class="btn ghost" data-s="testv" style="margin-top:8px">Hear the voice</button>
+ ${NB?`<h3 style="margin-top:18px;font-size:20px">Coach nudges</h3>${tg('nudges','Spoken nudges','Your coach talks you through the day: morning plan, midday and evening check-ins. Skipped once everything is done.')}${[['nAM','Morning'],['nMid','Midday'],['nPM','Evening']].map(([k,l])=>`<label class="srow"><span><b>${l}</b></span><input type="time" data-a="${k}" value="${esc(ao(k))}" style="width:auto;min-height:40px"></label>`).join('')}<button class="btn ghost" data-s="nudge" style="margin-top:8px">Hear this morning's nudge</button><p class="note" style="margin-top:6px">Nudges are silent when the ring switch is on silent. To hear them during a Focus, add Train under Settings › Focus › (your Focus) › Apps.</p>`:''}<button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button><button class="btn ghost" data-s="testv" style="margin-top:8px">Hear the voice</button>
  <p class="note" style="margin-top:10px">No sound on iPhone? Turn the volume up. If it's still silent, flip the silent switch off.</p></div>`;el.classList.add('on')}
 $('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null;NAT({t:'awake',on:false})}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
 $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b){if(e.target.id==='set')$('#set').classList.remove('on');return}const s=b.dataset.s;prefs.audio=prefs.audio||{};
  if(s==='close'){$('#set').classList.remove('on');if(P&&!P.view)drawP();return}
+ if(s==='nudge'){NAT({t:'nudgeTest'});return}
  if(s==='testv'){A.unlock();A.say('Rest 30 seconds. Next up, wall sit. Three, two, one, go.');return}
  if(s==='test'){A.unlock();A.say('Testing');[3,2,1].forEach((c,i)=>setTimeout(()=>A.second(c),400+i*1000));setTimeout(()=>{A.end();A.say('Rest 30 seconds')},3400);setTimeout(()=>{if(!P||P.view)try{A.el.pause()}catch(e){}},6000);toast(A.ctx?'Playing test… state: '+A.ctx.state:'Audio not available');return}
  const k=s.startsWith('up')?'up':'down';prefs.audio[k]=Math.min(5,Math.max(1,(ao(k)??(k==='up'?2:3))+(s.endsWith('+')?1:-1)));savePrefs();openSettings()});
@@ -641,6 +644,25 @@ const LDB={doc(path){const[c,id]=path.split('/');return{
 window.__exportLog=()=>JSON.stringify(store);
 /* native app: Home Screen widget data, deep links, store changed by the widget */
 function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:PLAN.map(p=>({d:p.d,t:p.t,b:p.b.map(b=>{const k=blockKey(b);return{k,n:BL[k].n,min:blockMin(b),done:doneOn(p.d,k)}})}))})}catch(e){}}
+function cueList(){const out=[];if(!P||P.view)return out;const now=Date.now(),snd=ao('sound'),vc=ao('voice');
+ const add=(at,tone,say)=>{if(at>now&&(snd&&tone||vc&&say))out.push({at,tone:snd?tone:null,say:vc?say:null})};
+ if(P.mode==='hold'||P.mode==='rest'){let i=P.i,mode=P.mode,end=P.end;
+  for(let g=0;g<400;g++){const s=P.steps[i];
+   for(const c of[3,2,1])add(end-c*1000,mode==='rest'?'restcount':'count',String(c));
+   if(mode==='hold'){const n=P.steps[i+1];if(s.rest&&n&&n.t==='hold'){add(end,'end',`${restText(s.rest)}. Next, ${stepName(n)}.`);mode='rest';end+=s.rest*1000;continue}
+    add(end,'end',n&&n.t!=='finish'?'Done. Next, '+stepName(n):'Done');break}
+   i++;const n=P.steps[i];if(n&&n.t==='hold'){add(end,'go','Go');mode='hold';end+=stepDur(n)*1000;continue}add(end,'restend','Go');break}}
+ else if(P.walk&&P.walk.run&&!P.walk.dinged){const el=P.walk.acc+now-P.walk.start;add(now+P.min*60000-el,'end',P.min+' minutes. Target reached.')}
+ return out}
+function catchUp(){if(!P||P.view)return;const now=Date.now();
+ if(P.mode==='hold'||P.mode==='rest'){for(let g=0;g<400&&(P.mode==='hold'||P.mode==='rest')&&P.end<=now;g++){const s=P.steps[P.i];
+   if(P.mode==='hold'){markDone(P.i);const n=P.steps[P.i+1];if(s.rest&&n&&n.t==='hold'){P.mode='rest';P.end+=s.rest*1000}else{P.i=Math.min(P.i+1,P.steps.length-1);P.mode='ready'}}
+   else{P.i++;const n=P.steps[P.i];if(n&&n.t==='hold'){P.mode='hold';P.end+=stepDur(n)*1000}else P.mode='ready'}}
+  if(P.mode==='hold'||P.mode==='rest'){P.left=Math.max(0,(P.end-now)/1000);run()}else stopTick();drawP()}
+ else if(P.walk&&P.walk.run){if(P.walk.acc+now-P.walk.start>=P.min*60000)P.walk.dinged=1;startWalkTick();drawP()}}
+if(NB)document.addEventListener('visibilitychange',()=>{if(!P||P.view)return;
+ if(document.visibilityState==='hidden'){const l=cueList();if(l.length){stopTick();tempoStop();P.bg=1;NAT({t:'cues',list:l,voice:ao('voiceName'),vol:Math.min(1,ao('vol')+.2)})}}
+ else if(P.bg){P.bg=0;NAT({t:'cues',list:[]});catchUp()}});
 window.__trainUpdateReady=()=>{if(!P)$('#upd').hidden=false};
 window.__trainOpen=k=>{if(P&&!P.view)return;if(P)closeP();sel=null;if(location.hash!=='#today')location.hash='today';render();const d=today(),p=planDay(d),b=p&&p.b.find(x=>blockKey(x)===k);if(b)openBlock(k,d,blockMin(b))};
 window.__trainKVUpdate=kv=>{if(!NK)return;Object.assign(NK,kv);let o={};try{o=JSON.parse(NK[LS]||'{}')}catch(e){}for(const c of['log','checkins','prefs']){store[c]=o[c]||{};emit(c)}};
