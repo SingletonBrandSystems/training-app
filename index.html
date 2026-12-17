@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Training app</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +19,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0c0d11);--card:light-dark(#ffffff,#171920);--ink:light-dark(#121316,#f1f2f5);--soft:light-dark(#61656f,#9ea3ae);--line:light-dark(#e3e5eb,#272a33);--tint:light-dark(#eef1ff,#1a1f38);--acc:light-dark(#2343ff,#7f95ff);--hot:light-dark(#ff4a1c,#ff7a55);--done:light-dark(#2343ff,#7f95ff);--art:light-dark(#ffffff,#1b1e26)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body,button,a,input,select,textarea,label{touch-action:manipulation}
+button,.blk,.day,.chk{-webkit-user-select:none;user-select:none}
+input,select,textarea{font-size:16px!important}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -99,7 +102,7 @@ h1{font-size:clamp(32px,8vw,40px)}
 .ent{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
 .ent b{font-size:16px}
 .ent .s{font-size:14px;color:var(--soft);grid-column:1/-1}
-.ent select{font:inherit;font-size:14px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
+.ent select{font:inherit;font-size:16px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
 .pill{font-weight:800;font-size:13px;border-radius:10px;padding:2px 8px;background:var(--tint);color:var(--acc)}
 .pill.hi{background:color-mix(in srgb,var(--hot) 16%,transparent);color:var(--hot)}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:110px}
@@ -481,8 +484,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 
+document.addEventListener('gesturestart',e=>e.preventDefault());
+let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!e.target.closest('input,textarea,select'))e.preventDefault();lastT=n},{passive:false});
 /* ---------- update check ---------- */
-const BUILD='1797466649';
+const BUILD='1797470472';
 async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
