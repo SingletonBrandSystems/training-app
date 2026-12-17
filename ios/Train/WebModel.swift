@@ -1,0 +1,272 @@
+import SwiftUI
+import UIKit
+import WebKit
+import WidgetKit
+
+/// Runs the Train web app inside the native app.
+/// - Storage: the page's log, progress and sync settings live in the App Group (shared with the widget),
+///   handed to the page at load as window.__trainKV and written back on every change.
+/// - The page is served from a local copy, so it opens instantly and works offline.
+///   A newer version on GitHub Pages is downloaded in the background and offered with the usual update banner.
+@MainActor
+final class WebModel: NSObject, ObservableObject {
+    nonisolated static let live = URL(string: "https://singletonbrandsystems.github.io/training-app/")!
+
+    let webView: WKWebView
+    private var kv: [String: String] = [:]
+    private var loaded = false
+    private var pending: String?
+    private var lastWidget: Data?
+    private var seenChange: Double = 0
+    private var loadedBuild = 0
+
+    override init() {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
+        cfg.websiteDataStore = .default()
+        webView = WKWebView(frame: .zero, configuration: cfg)
+        super.init()
+
+        let bg = UIColor { $0.userInterfaceStyle == .dark
+            ? UIColor(red: 0x0c / 255, green: 0x0d / 255, blue: 0x11 / 255, alpha: 1)
+            : UIColor(red: 0xf4 / 255, green: 0xf5 / 255, blue: 0xf8 / 255, alpha: 1) }
+        webView.isOpaque = false
+        webView.backgroundColor = bg
+        webView.scrollView.backgroundColor = bg
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.allowsBackForwardNavigationGestures = false
+        webView.allowsLinkPreview = false
+        webView.navigationDelegate = self
+        #if DEBUG
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+        #endif
+
+        let ucc = cfg.userContentController
+        ucc.add(self, name: "train")
+        ucc.addScriptMessageHandler(self, contentWorld: .page, name: "trainReply")
+
+        let def = TrainShared.defaults
+        for k in TrainShared.kvKeys { if let v = def.string(forKey: k) { kv[k] = v } }
+        seenChange = def.double(forKey: TrainShared.changedKey)
+        refreshUserScript()
+        load()
+    }
+
+    // MARK: loading
+
+    private nonisolated static var webDir: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("web", isDirectory: true)
+    }
+
+    private nonisolated static func build(of html: String) -> Int {
+        guard let r = html.range(of: #"const BUILD='(\d+)'"#, options: .regularExpression) else { return 0 }
+        return Int(html[r].filter(\.isNumber)) ?? 0
+    }
+
+    /// Makes sure the local copy exists and is at least as new as the one built into the app.
+    private func prepareLocalCopy() -> URL {
+        let fm = FileManager.default
+        let dir = Self.webDir, index = dir.appendingPathComponent("index.html")
+        try? fm.createDirectory(at: dir.appendingPathComponent("img"), withIntermediateDirectories: true)
+        if let bundled = Bundle.main.url(forResource: "web", withExtension: nil) {
+            let bIndex = bundled.appendingPathComponent("index.html")
+            let bHTML = (try? String(contentsOf: bIndex, encoding: .utf8)) ?? ""
+            let cHTML = (try? String(contentsOf: index, encoding: .utf8)) ?? ""
+            if Self.build(of: bHTML) > Self.build(of: cHTML) {
+                try? fm.removeItem(at: index)
+                try? fm.copyItem(at: bIndex, to: index)
+            }
+            let bImg = bundled.appendingPathComponent("img")
+            for name in (try? fm.contentsOfDirectory(atPath: bImg.path)) ?? [] {
+                let to = dir.appendingPathComponent("img/\(name)")
+                if !fm.fileExists(atPath: to.path) { try? fm.copyItem(at: bImg.appendingPathComponent(name), to: to) }
+            }
+        }
+        return index
+    }
+
+    private func load() {
+        let index = prepareLocalCopy()
+        loadedBuild = Self.build(of: (try? String(contentsOf: index, encoding: .utf8)) ?? "")
+        webView.loadFileURL(index, allowingReadAccessTo: Self.webDir)
+    }
+
+    /// Downloads the live page; if it is newer, saves it (plus any new pictures) and shows the update banner.
+    private func checkForUpdate() {
+        Task {
+            var req = URLRequest(url: Self.live.appendingPathComponent("index.html"))
+            req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.timeoutInterval = 15
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let html = String(data: data, encoding: .utf8),
+                  html.contains("messageHandlers?.train") else { return }
+            let b = Self.build(of: html)
+            let index = Self.webDir.appendingPathComponent("index.html")
+            let have = Self.build(of: (try? String(contentsOf: index, encoding: .utf8)) ?? "")
+            if b > have {
+                await Self.fetchImages(in: html)
+                try? data.write(to: index, options: .atomic)
+            }
+            if b > loadedBuild { js("window.__trainUpdateReady&&window.__trainUpdateReady()") }
+        }
+    }
+
+    private nonisolated static func fetchImages(in html: String) async {
+        let fm = FileManager.default
+        let names = Set(html.matches(#"img:'([A-Za-z0-9_-]+)'"#))
+        for n in names {
+            let to = webDir.appendingPathComponent("img/\(n).png")
+            if fm.fileExists(atPath: to.path) { continue }
+            if let (d, r) = try? await URLSession.shared.data(from: live.appendingPathComponent("img/\(n).png")),
+               (r as? HTTPURLResponse)?.statusCode == 200 {
+                try? d.write(to: to, options: .atomic)
+            }
+        }
+    }
+
+    // MARK: app events
+
+    func becameActive() {
+        let changed = TrainShared.defaults.double(forKey: TrainShared.changedKey)
+        if changed > seenChange {
+            // The widget marked something done while the app was away: hand the new log to the page.
+            seenChange = changed
+            if let v = TrainShared.defaults.string(forKey: TrainShared.logKey) {
+                kv[TrainShared.logKey] = v
+                refreshUserScript()
+                if let j = try? JSONSerialization.data(withJSONObject: [TrainShared.logKey: v]),
+                   let s = String(data: j, encoding: .utf8) {
+                    js("window.__trainKVUpdate&&window.__trainKVUpdate(\(s))")
+                }
+            }
+        }
+        checkForUpdate()
+    }
+
+    /// train://open/<block> opens that block of today's plan; train://today just shows today.
+    func open(_ url: URL) {
+        guard url.scheme == "train" else { return }
+        let key = url.host == "open" ? url.lastPathComponent.replacingOccurrences(of: "/", with: "") : ""
+        let call = "window.__trainOpen&&window.__trainOpen(\(Self.quote(key)))"
+        if loaded { js(call) } else { pending = call }
+    }
+
+    // MARK: helpers
+
+    private func js(_ s: String) { webView.evaluateJavaScript(s, completionHandler: nil) }
+
+    private static func quote(_ s: String) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: [s]), let a = String(data: d, encoding: .utf8) else { return "''" }
+        return String(a.dropFirst().dropLast())
+    }
+
+    /// Keeps the startup script current, so a reload always sees the latest stored data.
+    private func refreshUserScript() {
+        let kvJSON = (try? JSONSerialization.data(withJSONObject: kv)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let vJSON = (try? JSONSerialization.data(withJSONObject: Speaker.voiceList())).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let src = "window.__trainKV=\(kvJSON);window.__trainVoices=\(vJSON);"
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private func saveWidget(_ body: [String: Any]) {
+        guard let raw = try? JSONSerialization.data(withJSONObject: ["days": body["days"] ?? []]),
+              let data = try? JSONDecoder().decode(WData.self, from: raw),
+              let enc = try? JSONEncoder().encode(data), enc != lastWidget else { return }
+        lastWidget = enc
+        data.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+extension WebModel: WKScriptMessageHandler {
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let t = body["t"] as? String else { return }
+        switch t {
+        case "kv":
+            guard let k = body["k"] as? String, let v = body["v"] as? String else { return }
+            kv[k] = v
+            TrainShared.defaults.set(v, forKey: k)
+            refreshUserScript()
+        case "widget":
+            saveWidget(body)
+        case "say":
+            Speaker.shared.say(body["text"] as? String ?? "", voice: body["voice"] as? String ?? "",
+                               volume: (body["vol"] as? NSNumber)?.floatValue ?? 1)
+        case "hush":
+            Speaker.shared.hush()
+        case "awake":
+            UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
+        case "buzz":
+            if (body["n"] as? Int ?? 1) > 1 { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            else { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        default:
+            break
+        }
+    }
+}
+
+extension WebModel: WKScriptMessageHandlerWithReply {
+    /// Posts the log to the Google Sheet from the app (a page loaded from a local file can't reliably do it).
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+        guard let body = message.body as? [String: Any], body["t"] as? String == "post",
+              let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https",
+              let host = url.host, host.hasSuffix("script.google.com") || host.hasSuffix("script.googleusercontent.com"),
+              let payload = body["body"] as? String else {
+            replyHandler(["ok": false], nil); return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("text/plain;charset=utf-8", forHTTPHeaderField: "Content-Type")
+        req.httpBody = payload.data(using: .utf8)
+        req.timeoutInterval = 30
+        let request = req
+        Task {
+            var reply: [String: Any] = ["ok": false]
+            if let (data, resp) = try? await URLSession.shared.data(for: request) {
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                let text = String(data: data, encoding: .utf8) ?? ""
+                reply = ["ok": code > 0 && code < 400 && !text.contains("\"ok\":false"),
+                         "status": code, "text": String(text.prefix(300))]
+            }
+            replyHandler(reply, nil)
+        }
+    }
+}
+
+extension WebModel: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded = true
+        loadedBuild = Self.build(of: (try? String(contentsOf: Self.webDir.appendingPathComponent("index.html"), encoding: .utf8)) ?? "")
+        if let p = pending { pending = nil; js(p) }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, url.scheme == "http" || url.scheme == "https",
+           action.navigationType == .linkActivated {
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
+}
+
+private extension String {
+    func matches(_ pattern: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let ns = self as NSString
+        return re.matches(in: self, range: NSRange(location: 0, length: ns.length)).compactMap {
+            $0.numberOfRanges > 1 ? ns.substring(with: $0.range(at: 1)) : nil
+        }
+    }
+}
