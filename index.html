@@ -486,7 +486,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- update check ---------- */
-const BUILD='1797470472';
+const BUILD='1797472030';
 async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -583,7 +583,7 @@ function openSettings(){const el=$('#set');const vs=enVoices().sort((a,b)=>vq(b)
  <label class="srow"><span><b>Volume</b></span><input type="range" min="0.1" max="1" step="0.1" data-a="vol" value="${ao('vol')}"></label>
  <div class="srow"><span><b>Lift tempo</b><span class="nd">Seconds up and down</span></span><span class="stp"><button data-s="up-">−</button><b>${ao('up')??2}s up</b><button data-s="up+">+</button><button data-s="dn-">−</button><b>${ao('down')??3}s down</b><button data-s="dn+">+</button></span></div>
  ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName" style="max-width:62%"><option value="">Best available${bv&&!ao('voiceName')?' ('+esc(bv.name)+')':''}</option>${vs.map(v=>`<option value="${esc(v.name)}"${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}${vq(v)===3?' ★★':vq(v)===2?' ★':''}</option>`).join('')}</select></label>`:''}
- ${hasHQ?'':`<div class="srow" style="display:block"><b>Want a more natural voice?</b><span class="nd" style="margin-top:4px">On your iPhone: Settings › Accessibility › Spoken Content › Voices › English. Pick Ava, Zoe, Evan or Nathan and download the <b style="display:inline;font-size:13px">Premium</b> or <b style="display:inline;font-size:13px">Enhanced</b> version (free). Then reopen this app. It will use it automatically.</span></div>`}
+ ${hasHQ?'':`<div class="srow" style="display:block"><b>Want a more natural voice?</b><span class="nd" style="margin-top:4px">On iPhone (iOS 26): Settings › Accessibility › Read &amp; Speak › Voices › English. On iOS 18 the middle step is called Spoken Content. Open a voice such as Ava or Samantha and tap the cloud icon to download its Enhanced version (free, Wi-Fi, a few hundred MB). Then fully close and reopen this app and check the Voice list above. iOS doesn't always let web apps use downloaded voices, so if it isn't listed, this app can't reach it.</span></div>`}
  <button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button><button class="btn ghost" data-s="testv" style="margin-top:8px">Hear the voice</button>
  <p class="note" style="margin-top:10px">No sound on iPhone? Turn the volume up. If it's still silent, flip the silent switch off.</p></div>`;el.classList.add('on')}
 $('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
