@@ -46,7 +46,7 @@ targets:
       path: Train/Train.entitlements
       properties:
         com.apple.security.application-groups:
-          - $(APP_GROUP)
+          - group.com.singletonbrandsystems.train
     scheme: {}
     dependencies:
       - target: TrainWidget
@@ -82,4 +82,4 @@ targets:
       path: TrainWidget/TrainWidget.entitlements
       properties:
         com.apple.security.application-groups:
-          - $(APP_GROUP)
+          - group.com.singletonbrandsystems.train
