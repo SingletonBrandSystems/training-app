@@ -497,10 +497,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- update check ---------- */
-const BUILD='1797473739';
+const BUILD='1797517502';
 async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#updgo').addEventListener('click',()=>{$('#upd').hidden=true;location.reload()});
 $('#updx').addEventListener('click',async()=>{$('#upd').hidden=true;try{const t=await (await fetch('index.html?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m)sessionStorage.setItem('updSkip',m[1])}catch(e){}});
 /* ---------- keep screen awake ---------- */
