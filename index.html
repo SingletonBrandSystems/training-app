@@ -485,7 +485,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
-let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!e.target.closest('input,textarea,select'))e.preventDefault();lastT=n},{passive:false});
 /* ---------- update check ---------- */
 const BUILD='1797470472';
 async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
