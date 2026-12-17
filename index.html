@@ -355,7 +355,7 @@ function buildSteps(k,min){const B=BL[k],s=[];
  if(B.k==='review')s.push({t:'review'});else s.push({t:'finish'});
  return s}
 function openBlock(k,d,min){stopTick();P={k,d,min,steps:buildSteps(k,min),i:0,mode:'ready',ov:BL[k].k!=='walk'&&BL[k].k!=='review',left:0,end:0,lifts:{},walk:{start:0,acc:0,run:false,mins:'',inc:''},pain:null,note:''};
- $('#pl').classList.add('on');document.body.style.overflow='hidden';try{navigator.wakeLock?.request('screen').then(w=>wl=w).catch(()=>{})}catch(e){}drawP()}
+ $('#pl').classList.add('on');document.body.style.overflow='hidden';wake();drawP()}
 function closeP(){stopTick();tempoStop();try{speechSynthesis.cancel()}catch(e){}$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
@@ -452,6 +452,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 
+/* ---------- keep screen awake ---------- */
+async function wake(){if(!ao('awake'))return;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener?.('release',()=>{wl=null})}else if(!wake.warned){wake.warned=1;toast('This phone can\'t keep the screen on. Set Auto-Lock to Never in Settings.')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&!P.view&&!wl)wake();if(document.visibilityState==='visible')A.ctx?.resume?.()});
 /* ---------- progress, overview, audio ---------- */
 const GEAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
 const LIST='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
@@ -505,7 +508,7 @@ function tempoToggle(){if(TM){tempoStop();const r=TM0;drawP();if(r){const i=$('#
 let TM0=0;function tempoStop(){if(TM){clearInterval(TM.h);TM0=TM.rep;TM=null}}
 
 /* audio */
-const AD={sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
+const AD={awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
 const ao=k=>prefs.audio?.[k]??AD[k];
 const A={ctx:null,
  unlock(){try{this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state!=='running')this.ctx.resume();if(!this.sp&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);this.sp=1}}catch(e){}},
@@ -520,6 +523,7 @@ const A={ctx:null,
 function openSettings(){const el=$('#set');const vs=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en/i.test(v.lang));
  const tg=(k,l,sub)=>`<label class="srow"><span><b>${l}</b>${sub?`<span class="nd">${sub}</span>`:''}</span><input type="checkbox" data-a="${k}" ${ao(k)?'checked':''}></label>`;
  el.innerHTML=`<div class="sheetc"><div class="pbar"><h2 style="flex:1;font-size:26px">Sound</h2><button class="x" data-s="close" aria-label="Close">${X}</button></div>
+ ${tg('awake','Keep screen awake','Screen stays on during a workout so timers and voice keep going')}
  ${tg('sound','Sound effects','Start, countdown and finish tones')}
  ${tg('ticks','Second ticks','A soft tick every second during holds')}
  ${tg('voice','Voice coach','Says 3, 2, 1, rest times and what is next')}
@@ -530,7 +534,7 @@ function openSettings(){const el=$('#set');const vs=(window.speechSynthesis?.get
  ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName"><option value="">Default</option>${vs.map(v=>`<option${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>`:''}
  <button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button>
  <p class="note" style="margin-top:10px">No sound on iPhone? Turn the silent switch off and turn the volume up.</p></div>`;el.classList.add('on')}
-$('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
+$('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
 $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b){if(e.target.id==='set')$('#set').classList.remove('on');return}const s=b.dataset.s;prefs.audio=prefs.audio||{};
  if(s==='close'){$('#set').classList.remove('on');if(P&&!P.view)drawP();return}
  if(s==='test'){A.unlock();[3,2,1].forEach((c,i)=>setTimeout(()=>A.second(c),i*1000));setTimeout(()=>{A.end();A.say('Rest 30 seconds')},3000);return}
