@@ -616,7 +616,6 @@ $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 /* ---------- local storage db (standalone) ---------- */
 const LS='train.v1';
 const store=(()=>{try{return JSON.parse(KV.get(LS))||{}}catch(e){return{}}})();
-if(!store.checkins&&!store.log)store.checkins={'2026-12-16':{back:'same',backPain:0,d:'2026-12-16',elbows:'same',knees:'same',shoulders:'same',soleus:'same',t:1797445630980}};
 const subs={};
 const persist=()=>{try{KV.set(LS,JSON.stringify(store))}catch(e){toast('Phone storage is full or blocked')}};
 /* sync to the private Google Sheet (URL and key live only on this phone) */
