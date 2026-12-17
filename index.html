@@ -360,7 +360,7 @@ function buildSteps(k,min){const B=BL[k],s=[];
  return s}
 function openBlock(k,d,min){stopTick();P={k,d,min,steps:buildSteps(k,min),i:0,mode:'ready',ov:BL[k].k!=='walk'&&BL[k].k!=='review',left:0,end:0,lifts:{},walk:{start:0,acc:0,run:false,mins:'',inc:''},pain:null,note:''};
  $('#pl').classList.add('on');document.body.style.overflow='hidden';wake();drawP()}
-function closeP(){stopTick();tempoStop();try{speechSynthesis.cancel()}catch(e){}$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
+function closeP(){stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -458,7 +458,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 
 
 /* ---------- update check ---------- */
-const BUILD='1797465842';
+const BUILD='1797466258';
 async function checkUpdate(){try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -522,7 +522,11 @@ let TM0=0;function tempoStop(){if(TM){clearInterval(TM.h);TM0=TM.rep;TM=null}}
 const AD={awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
 const ao=k=>prefs.audio?.[k]??AD[k];
 const A={ctx:null,
- unlock(){try{this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state!=='running')this.ctx.resume();if(!this.sp&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);this.sp=1}}catch(e){}},
+ unlock(){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ if(!this.el){const n=4000,buf=new ArrayBuffer(44+n),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  this.el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));this.el.loop=true;this.el.setAttribute('playsinline','');}
+ this.el.play().catch(()=>{});
+ this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state!=='running')this.ctx.resume();if(!this.sp&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);this.sp=1}}catch(e){}},
  tone(f,ms,at=0,v=1,f2){if(!ao('sound'))return;try{const c=this.ctx;if(!c)return;const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.linearRampToValueAtTime(f2,t+ms/1000);o.connect(g);g.connect(c.destination);const V=.35*ao('vol')*v;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(V,t+.01);g.gain.setValueAtTime(V,t+Math.max(.01,ms/1000-.04));g.gain.linearRampToValueAtTime(0,t+ms/1000);o.start(t);o.stop(t+ms/1000+.02)}catch(e){}},
  say(t){if(!ao('voice')||!window.speechSynthesis||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=Math.min(1,ao('vol')+.2);const vn=ao('voiceName');if(vn){const v=speechSynthesis.getVoices().find(x=>x.name===vn);if(v)u.voice=v}speechSynthesis.speak(u)}catch(e){}},
  go(t){this.tone(660,120);this.tone(990,180,.13);this.say(t||'Go')},
@@ -544,11 +548,11 @@ function openSettings(){const el=$('#set');const vs=(window.speechSynthesis?.get
  <div class="srow"><span><b>Lift tempo</b><span class="nd">Seconds up and down</span></span><span class="stp"><button data-s="up-">−</button><b>${ao('up')??2}s up</b><button data-s="up+">+</button><button data-s="dn-">−</button><b>${ao('down')??3}s down</b><button data-s="dn+">+</button></span></div>
  ${vs.length?`<label class="srow"><span><b>Voice</b></span><select data-a="voiceName"><option value="">Default</option>${vs.map(v=>`<option${v.name===ao('voiceName')?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>`:''}
  <button class="btn ghost" data-s="test" style="margin-top:12px">Test: 3, 2, 1</button>
- <p class="note" style="margin-top:10px">No sound on iPhone? Turn the silent switch off and turn the volume up.</p></div>`;el.classList.add('on')}
+ <p class="note" style="margin-top:10px">No sound on iPhone? Turn the volume up. If it's still silent, flip the silent switch off.</p></div>`;el.classList.add('on')}
 $('#set').addEventListener('change',e=>{const a=e.target.dataset.a;if(!a)return;prefs.audio=prefs.audio||{};if(a==='awake'&&!e.target.checked){try{wl?.release()}catch(_){}wl=null}prefs.audio[a]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;savePrefs()});
 $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b){if(e.target.id==='set')$('#set').classList.remove('on');return}const s=b.dataset.s;prefs.audio=prefs.audio||{};
  if(s==='close'){$('#set').classList.remove('on');if(P&&!P.view)drawP();return}
- if(s==='test'){A.unlock();[3,2,1].forEach((c,i)=>setTimeout(()=>A.second(c),i*1000));setTimeout(()=>{A.end();A.say('Rest 30 seconds')},3000);return}
+ if(s==='test'){A.unlock();A.say('Testing');[3,2,1].forEach((c,i)=>setTimeout(()=>A.second(c),400+i*1000));setTimeout(()=>{A.end();A.say('Rest 30 seconds')},3400);setTimeout(()=>{if(!P||P.view)try{A.el.pause()}catch(e){}},6000);toast(A.ctx?'Playing test… state: '+A.ctx.state:'Audio not available');return}
  const k=s.startsWith('up')?'up':'down';prefs.audio[k]=Math.min(5,Math.max(1,(ao(k)??(k==='up'?2:3))+(s.endsWith('+')?1:-1)));savePrefs();openSettings()});
 
 /* ---------- local storage db (standalone) ---------- */
