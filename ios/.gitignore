@@ -5,3 +5,5 @@ Train/Info.plist
 Train/Train.entitlements
 TrainWidget/Info.plist
 TrainWidget/TrainWidget.entitlements
+TrainWatch/Info.plist
+TrainWatch/TrainWatch.entitlements
