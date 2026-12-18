@@ -148,6 +148,9 @@ textarea{min-height:80px;resize:vertical}
 .warn{margin-top:10px;font-size:14px;font-weight:700;color:var(--hot)}
 .sheet h2{font-size:30px;margin-top:18px}
 .sheet .q{margin-top:18px;display:grid;gap:8px}
+.scale.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.scale.six button{background:var(--card);border:1px solid var(--line);min-height:44px}
+.scale.six button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .sheet .q>span{font-weight:750}
 .donebar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:var(--tint);color:var(--acc);border-radius:12px;padding:6px 6px 6px 14px;font-weight:800}
 .donebar button{border:0;background:var(--card);color:var(--ink);border-radius:9px;min-height:36px;padding:0 12px;font-weight:700}
@@ -252,6 +255,27 @@ sstretch:{n:'Soleus stretch',a:'Soleus',img:'soleus',secs:30,sets:3,side:1,sl:'l
 toelift:{n:'Big toe lift',a:'Foot control · both feet at once',img:'toelift',reps:'1 round · 10 each way',c:['Both feet together, seated or standing','Lift both big toes while the small toes stay down, 10 times','Then press the big toes down and lift the small toes, 10 times','Slow. It\'s coordination, not strength']},
 toespread:{n:'Toe spread',a:'Foot control · both feet at once',img:'toespread',reps:'1 round · 10 × 5s',c:['Spread all five toes as wide as you can','Heel and ball of the foot stay grounded','Reach the toes long, then relax']},
 spreaders:{n:'Toe spreaders',a:'Foot',img:'spreaders',reps:'10+ min',c:['Wear them while you sit and relax','Gentle stretch only. Take them off if toes ache']}
+};
+/* movement tags: pattern, muscles, implement, joint stress. Used to carry suggestions across similar exercises. */
+const TAGS={
+wallsit:{pt:'Squat',mu:['quads','glutes'],eq:'bodyweight',jt:['knee']},
+calf:{pt:'Calf',mu:['calves'],eq:'dumbbell',jt:['foot']},
+push:{pt:'Horizontal push',mu:['chest','front delt','triceps'],eq:'bodyweight',jt:['shoulder','elbow']},
+exrot:{pt:'Shoulder rotation',mu:['rotator cuff'],eq:'band',jt:['shoulder']},
+curlh:{pt:'Elbow flexion',mu:['biceps'],eq:'dumbbell',jt:['elbow']},
+pdown:{pt:'Elbow extension',mu:['triceps'],eq:'band',jt:['elbow']},
+bridge:{pt:'Hinge',mu:['glutes','hamstrings'],eq:'bodyweight',jt:['low back']},
+lbridge:{pt:'Hinge',mu:['hamstrings','glutes'],eq:'bodyweight',jt:['low back','knee']},
+birddog:{pt:'Trunk anti-rotation',mu:['core','low back'],eq:'bodyweight',jt:['low back']},
+splank:{pt:'Trunk lateral',mu:['obliques','core'],eq:'bodyweight',jt:['shoulder','low back']},
+bench:{pt:'Horizontal push',mu:['chest','front delt','triceps'],eq:'dumbbell',st:2.5,sup:1,jt:['shoulder','elbow','abdominal pressure']},
+scurl:{pt:'Elbow flexion',mu:['biceps'],eq:'dumbbell',st:2.5,sup:1,jt:['elbow']},
+lat:{pt:'Shoulder abduction',mu:['side delt'],eq:'dumbbell',st:2.5,sup:1,jt:['shoulder']},
+pails:{pt:'Mobility',mu:['soleus','ankle'],eq:'bodyweight',jt:['foot']},
+sstretch:{pt:'Mobility',mu:['soleus'],eq:'bodyweight',jt:['foot']},
+toelift:{pt:'Foot control',mu:['foot'],eq:'bodyweight',jt:['foot']},
+toespread:{pt:'Foot control',mu:['foot'],eq:'bodyweight',jt:['foot']},
+spreaders:{pt:'Mobility',mu:['foot'],eq:'other',jt:['foot']}
 };
 const FOOT=['pails','sstretch','toelift','toespread','spreaders'];
 const HOLDS=['wallsit','calf','push','exrot','curlh','pdown'],BACK=['bridge','lbridge','birddog','splank'],LIFTS=['bench','scurl','lat'];
@@ -419,7 +443,7 @@ function openEntry(id){const r=log.find(x=>x.id===id);if(!r)return;const B=BL[r.
  <div class="ph"><div class="area">${r.t?esc(new Date(r.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</div><h2>${esc(nm)}</h2>${chips?`<div class="chips" style="margin-top:8px">${chips}</div>`:''}</div>
  <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}`}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
- $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
+ $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${TAGS[id]?`<span class="chip">${TAGS[id].pt}</span>`:''}${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function stopTick(){clearInterval(tick);tick=null}
 const fs=n=>n>=60?`${Math.floor(n/60)}:${pad(n%60)}`:n;
@@ -445,8 +469,9 @@ function drawP(){if(!P||P.view)return;if(P.peek&&P.mode!=='hold'&&P.mode!=='rest
   ${s.t==='hold'?`<button class="btn ghost sm" data-p="ease" style="margin-top:8px;background:none;color:var(--hot);min-height:40px">Above 3/10? Ease off this exercise</button>`:''}`}
  else if(s.t==='reps'){const e=EX[s.id];h+=`<div class="pimg">${img(e.img)}</div><div class="ph"><div class="area">${e.a}</div><h2>${e.n}</h2><div class="big" style="margin-top:8px">${e.reps}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>${nextCard()}<div class="pctl"><button class="btn ghost sm" data-p="back">Back</button><button class="btn" data-p="next">Done</button><span></span></div>`}
  else if(s.t==='lift'){const e=EX[s.id],v=P.lifts[s.id]||{w:'',r:''};const last=lastLift(s.id);
-  h+=`<div class="pimg">${img(e.img)}</div><div class="ph"><div class="area">${e.a}</div><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift}</span><span class="chip">4–5 reps in reserve</span><span class="chip">${(prefs.audio?.up??e.tempo[0])}s up · ${(prefs.audio?.down??e.tempo[1])}s down</span></div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul>${last?`<p class="note" style="margin-top:8px;font-weight:700;color:var(--acc)">Last time: ${esc(last.w)} lb × ${esc(last.r)} = ${(+last.w*+last.r)||0} lb volume</p>`:`<p class="note" style="margin-top:8px">No weight logged for this yet. Start light; next time it shows here.</p>`}</div>
+  h+=`<div class="pimg">${img(e.img)}</div><div class="ph"><div class="area">${e.a}</div><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift}</span><span class="chip">4–5 reps in reserve</span><span class="chip">${(prefs.audio?.up??e.tempo[0])}s up · ${(prefs.audio?.down??e.tempo[1])}s down</span></div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul>${last?`<p class="note" style="margin-top:8px;font-weight:700;color:var(--acc)">Last time: ${liftTxt(last)} = ${(+last.w*+last.r)||0} lb volume</p>`:`<p class="note" style="margin-top:8px">No weight logged for this yet. Start light; next time it shows here.</p>`}</div>
   <div class="fields"><label>Weight (lb)<input id="lw" inputmode="decimal" value="${esc(v.w)}" placeholder="${last?esc(last.w):'e.g. 30'}"></label><label>Reps<input id="lr" inputmode="numeric" value="${esc(v.r)}" placeholder="${e.lift.includes('6')?'6–8':'8–10'}"></label></div>
+  <div class="q"><span>Reps left in the tank (RIR)</span><div class="scale six" data-p="rir">${[0,1,2,3,4,5].map(i=>`<button data-v="${i}" aria-pressed="${v.rir!==''&&v.rir!=null&&+v.rir===i}">${i}${i===5?'+':''}</button>`).join('')}</div></div>
   ${tempoHTML(e)}
   ${nextCard()}
   <div class="pctl"><button class="btn ghost sm" data-p="back">Back</button><button class="btn" data-p="lift">Log set</button><button class="btn ghost sm" data-p="skip">Skip</button></div>`}
@@ -504,18 +529,18 @@ $('#pw').addEventListener('click',async e=>{const b=e.target.closest('[data-p]')
  else if(a==='back'){stopTick();P.i=Math.max(0,P.i-1);P.mode='ready';drawP()}
  else if(a==='plus'||a==='minus'){prefs.holds=prefs.holds||{};const v=holdSecs(s.id)+(a==='plus'?5:-5);prefs.holds[s.id]=Math.min(60,Math.max(10,v));drawP();savePrefs()}
  else if(a==='ease'){stopTick();prefs.holds=prefs.holds||{};prefs.holds[s.id]=Math.max(10,holdSecs(s.id)-10);savePrefs();toast(`${EX[s.id].n} now ${holdSecs(s.id)}s. Moving on.`);let j=P.i;while(j<P.steps.length-1&&P.steps[j].id===s.id)j++;P.i=j;P.mode='ready';P.eased=(P.eased||[]).concat(s.id);drawP()}
- else if(a==='lift'){const v=P.lifts[s.id];if(!v||!v.w||!v.r){toast('Add the weight and reps first');return}tempoStop();markDone(P.i);saveLiftProg(s.id);toast('Logged '+v.w+' lb × '+v.r);if(s.rest){startRest(s.rest)}else next()}
+ else if(a==='lift'){const v=P.lifts[s.id];if(!v||!v.w||!v.r){toast('Add the weight and reps first');return}if(v.rir==null||v.rir===''){toast('Tap how many reps you had left');return}tempoStop();markDone(P.i);saveLiftProg(s.id);toast('Logged '+v.w+' lb × '+v.r+' · RIR '+v.rir);if(s.rest){startRest(s.rest)}else next()}
  else if(a==='walk'){const w=P.walk;if(w.run){w.acc+=Date.now()-w.start;w.run=false;stopTick();walkInputs();drawP()}else{A.unlock();w.start=Date.now();w.run=true;A.go('Walk started');walkInputs();drawP();startWalkTick()}}
  else if(a==='save'){if(P.pain==null){toast('Tap the worst pain number');return}if(!db){toast('Could not save on this device');return}
   const o={d:P.d,m:P.k,p:P.pain,am:'',n:P.note.trim(),t:Date.now()};{const sk=[...new Set(P.steps.filter((x,j)=>x.id&&isSkipped(j)).map(x=>x.id))];if(sk.length)o.skipped=sk}
-  if(P.k==='lift')o.lifts=LIFTS.map(x=>({x,w:P.lifts[x]?.w||'',r:P.lifts[x]?.r||''}));
+  if(P.k==='lift')o.lifts=LIFTS.map(x=>{const v=P.lifts[x]||{};const sets=P.steps.map((st,j)=>st.t==='lift'&&st.id===x?{w:v.w||'',r:v.r||'',rir:v.rir??'',s:isDone(j)?'done':isSkipped(j)?'skipped':''}:null).filter(Boolean);return{x,w:v.w||'',r:v.r||'',rir:v.rir??'',sets}});
   if(P.k==='walk'){o.mins=P.walk.mins||String(P.min);o.inc=P.walk.inc}
   if(BL[P.k].k==='holds'){o.holds={};for(const id of BL[P.k].ex)o.holds[id]=holdSecs(id);if(P.eased)o.eased=P.eased}
   b.disabled=true;try{await db.doc('log/'+P.d+'-'+P.k+'-'+Date.now()).set(o);clearProg(P.d,P.k);toast(P.pain>3?'Saved. Ease off next time.':'Saved. Nice.');closeP()}catch(err){b.disabled=false;toast("Couldn't save. Try again.")}}
  else if(a==='savereview'){const r=P.rev;if(!r.energy){toast('Pick 1 to 5 for the week');return}if(!db){toast('Could not save on this device');return}
   try{await db.doc('log/'+P.d+'-review-'+Date.now()).set({d:P.d,m:'review',energy:r.energy,best:r.best.trim(),worst:r.worst.trim(),n:r.n.trim(),t:Date.now()});toast('Check-in sent');closeP()}catch(err){toast("Couldn't save. Try again.")}}
 });
-$('#pw').addEventListener('click',e=>{const b=e.target.closest('.scale[data-p] button');if(!b||!P)return;const k=b.parentElement.dataset.p;if(k==='pain'){P.pain=+b.dataset.v;drawP()}if(k==='energy'){P.rev.energy=+b.dataset.v;drawP()}});
+$('#pw').addEventListener('click',e=>{const b=e.target.closest('.scale[data-p] button');if(!b||!P)return;const k=b.parentElement.dataset.p;if(k==='pain'){P.pain=+b.dataset.v;drawP()}if(k==='rir'){const s=P.steps[P.i];const v=P.lifts[s.id]||(P.lifts[s.id]={w:'',r:''});v.rir=String(b.dataset.v);drawP()}if(k==='energy'){P.rev.energy=+b.dataset.v;drawP()}});
 function confirmClose(b){if(b.dataset.armed){return true}b.dataset.armed=1;toast('Tap × again to leave this session');setTimeout(()=>{delete b.dataset.armed},2500);return false}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&P)closeP()});
 // keep rest-pause state right
@@ -553,9 +578,9 @@ function markDone(j){const k=skey(P.steps[j]),a=progOf(P.d,P.k).filter(x=>typeof
 function unDone(j){const k=skey(P.steps[j]);setProg(P.d,P.k,progOf(P.d,P.k).filter(x=>typeof x==='string'&&x!==k))}
 function isSkipped(j){return !!P&&!isDone(j)&&progOf(P.d,P.k).includes('x|'+skey(P.steps[j]))}
 function skipMark(j){const k='x|'+skey(P.steps[j]);if(isDone(j))return;const a=progOf(P.d,P.k).filter(x=>typeof x==='string'&&x!==k);a.push(k);setProg(P.d,P.k,a)}
-function liftsProg(d,k){const o={};for(const x of progOf(d,k))if(typeof x==='string'&&x.startsWith('L|')){const[,id,w,r]=x.split('|');o[id]={w,r}}return o}
-function saveLiftProg(id){const v=P.lifts[id]||{};const a=progOf(P.d,P.k).filter(x=>typeof x==='string'&&!x.startsWith('L|'+id+'|'));if(v.w||v.r)a.push(`L|${id}|${String(v.w).replace(/\|/g,'')}|${String(v.r).replace(/\|/g,'')}`);setProg(P.d,P.k,a)}
-const liftTxt=v=>v&&v.w?`${esc(v.w)} lb × ${esc(v.r)}`:'';
+function liftsProg(d,k){const o={};for(const x of progOf(d,k))if(typeof x==='string'&&x.startsWith('L|')){const[,id,w,r,rir]=x.split('|');o[id]={w,r,rir:rir??''}}return o}
+function saveLiftProg(id){const v=P.lifts[id]||{};const a=progOf(P.d,P.k).filter(x=>typeof x==='string'&&!x.startsWith('L|'+id+'|'));if(v.w||v.r)a.push(`L|${id}|${String(v.w).replace(/\|/g,'')}|${String(v.r).replace(/\|/g,'')}|${String(v.rir??'').replace(/\|/g,'')}`);setProg(P.d,P.k,a)}
+const liftTxt=v=>v&&v.w?`${esc(v.w)} lb × ${esc(v.r)}${v.rir!=null&&v.rir!==''?` · RIR ${esc(v.rir)}`:''}`:'';
 let togArm=null;
 async function toggleBlock(d,k){const ents=log.filter(r=>r.d===d&&(r.m===k||(k==='tendon'&&(r.m==='full'||r.m==='solo'))));
  if(ents.length){if(togArm!==k){togArm=k;toast('Tap the check again to unmark it');setTimeout(()=>{if(togArm===k)togArm=null},3000);return}togArm=null;for(const r of ents)await db.doc('log/'+r.id).delete();clearProg(d,k);toast('Unmarked')}
@@ -575,7 +600,7 @@ function overviewHTML(){const B=BL[P.k],gs=groupsOf(P.steps);
   if(g.t==='hold'){const sides=s.side?2:1,st=n/sides,h=holdSecs(g.id);sets+=n;tut+=n*h;secs+=n*(h+(s.rest||0));det=`${st} × ${h}s${s.side?' each side':''} · ${s.rest}s rest`}
   else if(g.t==='timed'){const sides=s.side?2:1,st=n/sides;sets+=n;tut+=n*s.secs;secs+=n*s.secs;det=`${st>1?st+' × ':''}${fs(s.secs)}${s.secs>=60?' min':'s'}${s.side?' each side':''}`}
   else if(g.t==='reps'){sets+=1;secs+=60;det=e.reps}
-  else if(g.t==='lift'){sets+=1;secs+=150;const l=lastLift(g.id);const v=l?(+l.w*+l.r)||0:0;vol+=v;det=`1 set × ${e.reps} reps · ${(prefs.audio?.up??e.tempo[0])}s up, ${(prefs.audio?.down??e.tempo[1])}s down${l?` · last ${esc(l.w)} lb × ${esc(l.r)} = ${v} lb`:''}`}
+  else if(g.t==='lift'){sets+=1;secs+=150;const l=lastLift(g.id);const v=l?(+l.w*+l.r)||0:0;vol+=v;det=`1 set × ${e.reps} reps · ${(prefs.audio?.up??e.tempo[0])}s up, ${(prefs.audio?.down??e.tempo[1])}s down${l?` · last ${liftTxt(l)} = ${v} lb`:''}`}
   else if(g.t==='walk'){secs+=P.min*60;det=P.min+' min'}
   const dn=g.ix.every(isDone),some=g.ix.some(isDone);
   return`<div class="ovr${dn?' done':''}"><button class="ovm" data-p="ovgo" data-i="${g.ix[0]}"><span class="th">${img(e.img||'treadmill')}</span><span><b>${e.n||'Treadmill walk'}</b><span class="nd">${det}${some&&!dn?` · ${g.ix.filter(isDone).length}/${n} done`:''}</span>${g.t==='lift'&&P.lifts[g.id]?.w&&dn?`<span class="lg">Logged ${liftTxt(P.lifts[g.id])}</span>`:''}${!dn&&g.ix.some(isSkipped)?`<span class="lg sk">${g.ix.every(j=>isSkipped(j))?'Skipped':g.ix.filter(isSkipped).length+' skipped'}</span>`:''}</span></button>${P.edit?`<span class="mv2"><button data-p="mvup" data-g="${gi}" aria-label="Move ${e.n} up" ${gi?'':'disabled'}>▲</button><button data-p="mvdn" data-g="${gi}" aria-label="Move ${e.n} down" ${gi<gs.length-1?'':'disabled'}>▼</button></span>`:''}<button class="chk${P.edit?' hide':''}" data-p="ovtog" data-ix="${g.ix.join(',')}" aria-label="${dn?'Unmark':'Mark'} ${e.n||''} done">${dn?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</button></div>`}).join('');
