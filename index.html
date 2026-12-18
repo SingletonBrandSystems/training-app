@@ -149,6 +149,10 @@ textarea{min-height:80px;resize:vertical}
 .sheet h2{font-size:30px;margin-top:18px}
 .sheet .q{margin-top:18px;display:grid;gap:8px}
 .scale.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.edrow{background:var(--card);border-radius:16px;padding:14px;display:grid;gap:10px;margin-top:10px}
+.edrow .f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.edrow label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--soft)}
+.edrow select{max-width:100%;width:100%;min-height:48px;border-radius:12px;background:var(--bg)}
 .scale.six button{background:var(--card);border:1px solid var(--line);min-height:44px}
 .scale.six button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .sheet .q>span{font-weight:750}
@@ -441,7 +445,26 @@ function openEntry(id,redo){const r=log.find(x=>x.id===id);if(!r)return;const B=
  const chips=[r.p!=null&&r.p!==''?`<span class="chip${+r.p>3?' hot':''}">Pain ${esc(r.p)}/10</span>`:'',r.am?`<span class="chip${r.am==='worse'?' hot':''}">Next morning: ${esc(r.am)}</span>`:'',sk.size?`<span class="chip hot">${sk.size} skipped</span>`:''].join('');
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount" style="flex:1">${esc(fmt(r.d,{weekday:'long',month:'short',day:'numeric'}))}</span></div>
  <div class="ph"><div class="area">${r.t?esc(new Date(r.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</div><h2>${esc(nm)}</h2>${chips?`<div class="chips" style="margin-top:8px">${chips}</div>`:''}</div>
- <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}${redo?`<button class="btn ghost" data-p="redo" style="width:100%;margin-top:20px">Do it again</button>`:''}`}
+ <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}${!r.manual&&r.m!=='review'?`<button class="btn ghost" data-p="edit" data-id="${esc(r.id)}" style="width:100%;margin-top:20px">Edit session</button>`:''}${redo?`<button class="btn ghost" data-p="redo" style="width:100%;margin-top:10px">Do it again</button>`:''}`}
+function openEdit(id){const r=log.find(x=>x.id===id);if(!r)return;const redo=P&&P.redo;P={view:'edit',id,redo};const sk=new Set(r.skipped||[]);
+ const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${String(v??'')===String(k)?' selected':''}>${l}</option>`).join('');
+ const st=x=>`<label>Status<select data-f="st">${opt([['done','Done'],['skipped','Skipped']],sk.has(x)?'skipped':'done')}</select></label>`;
+ let rows='';
+ if(r.lifts)rows=r.lifts.map(l=>`<div class="edrow" data-x="${esc(l.x)}"><b>${esc(EX[l.x]?.n||l.x)}</b><div class="f3"><label>Weight (lb)<input data-f="w" inputmode="decimal" value="${esc(l.w||'')}"></label><label>Reps<input data-f="r" inputmode="numeric" value="${esc(l.r||'')}"></label><label>RIR<select data-f="rir">${opt([['','–'],[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5+']],l.rir)}</select></label></div>${st(l.x)}</div>`).join('');
+ else if(r.holds)rows=Object.entries(r.holds).map(([x,sec])=>`<div class="edrow" data-x="${esc(x)}"><b>${esc(EX[x]?.n||x)}</b><div class="f3"><label>Hold (s)<input data-f="sec" inputmode="numeric" value="${esc(sec)}"></label></div>${st(x)}</div>`).join('');
+ else if(r.m==='walk')rows=`<div class="edrow"><b>Treadmill walk</b><div class="f3"><label>Minutes<input data-f="mins" inputmode="decimal" value="${esc(r.mins||'')}"></label><label>Incline %<input data-f="inc" inputmode="decimal" value="${esc(r.inc??'')}"></label></div></div>`;
+ else if(r.m==='rehab')rows=(BL[r.m]?.ex||[]).map(x=>`<div class="edrow" data-x="${x}"><b>${EX[x].n}</b>${st(x)}</div>`).join('');
+ $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="canceledit" aria-label="Cancel">${X}</button><span class="pcount" style="flex:1">Edit · ${esc(fmt(r.d,{weekday:'long',month:'short',day:'numeric'}))}</span></div>
+ <div class="ph"><h2>${esc(BL[r.m]?.n||LEG[r.m]||r.m)}</h2></div><div id="edf">${rows}
+ <div class="edrow"><div class="f3"><label>Worst pain<select data-f="p">${opt([['','–'],...Array.from({length:11},(_,i)=>[i,String(i)])],r.p)}</select></label><label style="grid-column:span 2">Next morning<select data-f="am">${opt([['','Not yet'],['better','Better'],['same','Same'],['worse','Worse']],r.am)}</select></label></div><label>Notes<textarea data-f="n">${esc(r.n||'')}</textarea></label></div></div>
+ <div class="pctl" style="margin-top:16px"><button class="btn ghost sm" data-p="canceledit">Cancel</button><button class="btn" data-p="saveedit">Save changes</button></div>`;$('#pw').scrollTop=0}
+async function saveEdit(){const r=log.find(x=>x.id===P.id);if(!r||!db)return;const o=JSON.parse(JSON.stringify(r));delete o.id;const f=$('#edf'),val=(el,k)=>el.querySelector(`[data-f="${k}"]`)?.value.trim()??'';const sk=new Set(o.skipped||[]);
+ for(const el of f.querySelectorAll('.edrow[data-x]')){const x=el.dataset.x,stv=val(el,'st');if(stv==='skipped')sk.add(x);else sk.delete(x);
+  if(o.lifts){const l=o.lifts.find(y=>y.x===x);if(l){l.w=val(el,'w');l.r=val(el,'r');l.rir=val(el,'rir');l.sets=[{w:l.w,r:l.r,rir:l.rir,s:stv==='skipped'?'skipped':'done'}]}}
+  if(o.holds&&x in o.holds){const v=parseInt(val(el,'sec'));if(v>0)o.holds[x]=v}}
+ if(o.m==='walk'){o.mins=val(f,'mins');o.inc=val(f,'inc')}
+ const pv=val(f,'p');o.p=pv===''?'':+pv;o.am=val(f,'am');o.n=f.querySelector('[data-f="n"]').value.trim();if(sk.size)o.skipped=[...sk];else delete o.skipped;o.edited=Date.now();
+ try{await db.doc('log/'+P.id).set(o);toast('Changes saved');openEntry(P.id,P.redo)}catch(err){toast("Couldn't save. Try again.")}}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${TAGS[id]?`<span class="chip">${TAGS[id].pt}</span>`:''}${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -508,6 +531,9 @@ $('#pw').addEventListener('input',e=>{if(!P)return;if(e.target.id==='pn')P.note=
 $('#pw').addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b||!P)return;const a=b.dataset.p;
  if(a==='close'){if(P.view||P.i===0||confirmClose(b))closeP();return}
  if(a==='redo'){const R=P.redo;if(R)openBlock(R.k,R.d,R.min);return}
+ if(a==='edit'){openEdit(b.dataset.id);return}
+ if(a==='canceledit'){openEntry(P.id,P.redo);return}
+ if(a==='saveedit'){b.disabled=true;await saveEdit();b.disabled=false;return}
  if(a==='sound'){openSettings();return}
  if(P.view)return;
  if(a==='ovw'){if(P.mode==='hold'||P.mode==='rest'){P.peek=true;drawP();$('#pl').scrollTop=0;return}stopTick();tempoStop();if(P.mode==='hold'||P.mode==='rest'){P.mode='ready'}P.ov=true;drawP();return}
