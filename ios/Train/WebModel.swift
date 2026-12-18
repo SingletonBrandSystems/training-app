@@ -64,6 +64,27 @@ final class WebModel: NSObject, ObservableObject {
             _ = await VoicePack.updateFromLive()
             scheduleNudges(after: 0)
         }
+        Health.shared.onWatch = { [weak self] m in self?.fromWatch(m) }
+    }
+
+    // MARK: Apple Health and the Watch
+
+    /// Hands the page a tap, a logged set or heart rate from the Watch.
+    private func fromWatch(_ m: LinkMessage) {
+        guard let d = try? JSONEncoder().encode(m), let s = String(data: d, encoding: .utf8) else { return }
+        js("window.__trainWatch&&window.__trainWatch(\(s))")
+    }
+
+    private var askedHealth = false
+    /// Asks for Health access the first time, then gives the page today's readiness numbers.
+    func refreshHealth() {
+        guard Health.shared.available else { return }
+        Task {
+            if !askedHealth { askedHealth = true; await Health.shared.authorize() }
+            let r = await Health.shared.readiness()
+            guard let d = try? JSONSerialization.data(withJSONObject: r), let s = String(data: d, encoding: .utf8) else { return }
+            js("window.__trainHealth&&window.__trainHealth(\(r.isEmpty ? "null" : s))")
+        }
     }
 
     private var nudgeTask: Task<Void, Never>?
@@ -182,6 +203,7 @@ final class WebModel: NSObject, ObservableObject {
             }
         }
         checkForUpdate()
+        if loaded { refreshHealth() }
         Task {
             if await VoicePack.updateFromLive() { scheduleNudges(after: 0) }
         }
@@ -250,6 +272,15 @@ extension WebModel: WKScriptMessageHandler {
             let clips = Nudges.sample()
             if clips.isEmpty { Speaker.shared.say("There's no plan for today yet.", voice: "", volume: 1) }
             else { Speaker.shared.play(clips) }
+        case "wstart":
+            Health.shared.workoutStarted(block: body["k"] as? String ?? "", kind: body["act"] as? String ?? "")
+        case "wstate":
+            if let o = body["s"], let d = try? JSONSerialization.data(withJSONObject: o),
+               let st = try? JSONDecoder().decode(LinkState.self, from: d) {
+                Health.shared.update(st)
+            }
+        case "wend":
+            Health.shared.workoutEnded(save: body["save"] as? Bool ?? false)
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
         case "buzz":
@@ -295,6 +326,7 @@ extension WebModel: WKNavigationDelegate {
         loaded = true
         loadedBuild = Self.build(of: (try? String(contentsOf: Self.webDir.appendingPathComponent("index.html"), encoding: .utf8)) ?? "")
         if let p = pending { pending = nil; js(p) }
+        refreshHealth()
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
