@@ -61,7 +61,7 @@ final class Health: NSObject {
         watchRan = false
         let config = TrainActivity.configuration(block: block, kind: kind)
         // Opens Train on the Watch and starts the workout there. Fails quietly without a Watch.
-        store.startWatchApp(toHandle: config) { _, _ in }
+        store.startWatchApp(with: config) { _, _ in }
     }
 
     func update(_ state: LinkState) {
