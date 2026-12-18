@@ -397,7 +397,7 @@ $('#view').addEventListener('click',e=>{
  const sg=e.target.closest('#mc [data-a] button');if(sg){const a=sg.parentElement.dataset.a;draftCheck[a]=a==='backPain'?+sg.dataset.v:sg.dataset.v;for(const b of sg.parentElement.children)b.setAttribute('aria-pressed',b===sg);return}
  if(e.target.closest('#mc-open')){mcOpen=true;render();return}
  if(e.target.closest('#mc-save')){saveCheck($('#mc').dataset.d);return}
- const bk=e.target.closest('[data-blk]');if(bk){openBlock(bk.dataset.blk,sel||defaultDay(),+bk.dataset.min);return}
+ const bk=e.target.closest('[data-blk]');if(bk){const k=bk.dataset.blk,d=sel||defaultDay(),m=+bk.dataset.min;const r=log.filter(x=>x.d===d&&(x.m===k||(k==='tendon'&&(x.m==='full'||x.m==='solo')))).sort((a,b)=>(b.t||0)-(a.t||0))[0];if(r){openEntry(r.id,{k,d,min:m});return}openBlock(k,d,m);return}
  const mv=e.target.closest('[data-mv]');if(mv){openMove(mv.dataset.mv);return}
  const del=e.target.closest('[data-act=del]');if(del){const id=del.closest('.ent').dataset.id;if(rmArm!==id){rmArm=id;render();toast('Tap ? to remove that entry');return}rmArm=null;if(db)db.doc('log/'+id).delete().catch(()=>toast("Couldn't remove it"));return}
 });
@@ -429,7 +429,7 @@ function groupsOf(steps){const gs=[];steps.forEach((s,j)=>{if(s.t==='finish'||s.
 function openBlock(k,d,min){stopTick();P={k,d,min,steps:buildSteps(k,min),i:0,mode:'ready',ov:BL[k].k!=='walk'&&BL[k].k!=='review',left:0,end:0,lifts:{},walk:{start:0,acc:0,run:false,mins:'',inc:''},pain:null,note:''};P.lifts=liftsProg(d,k);
  $('#pl').classList.add('on');document.body.style.overflow='hidden';wake();drawP()}
 function closeP(){stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}NAT({t:'hush'});NAT({t:'awake',on:false});$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
-function openEntry(id){const r=log.find(x=>x.id===id);if(!r)return;const B=BL[r.m],nm=B?.n||LEG[r.m]||r.m;stopTick();P={view:'entry'};$('#pl').classList.add('on');document.body.style.overflow='hidden';
+function openEntry(id,redo){const r=log.find(x=>x.id===id);if(!r)return;const B=BL[r.m],nm=B?.n||LEG[r.m]||r.m;stopTick();P={view:'entry',redo};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  const row=(im,t,sub,cls)=>`<div class="erow"><span class="th">${img(im)}</span><span><b>${esc(t)}</b><span class="lg${cls?' '+cls:''}">${sub}</span></span></div>`;
  const sk=new Set(r.skipped||[]),ez=new Set(r.eased||[]);let rows='';
  if(r.manual)rows=`<div class="empty">Checked off without running the session, so there are no sets to show.</div>`;
@@ -441,7 +441,7 @@ function openEntry(id){const r=log.find(x=>x.id===id);if(!r)return;const B=BL[r.
  const chips=[r.p!=null&&r.p!==''?`<span class="chip${+r.p>3?' hot':''}">Pain ${esc(r.p)}/10</span>`:'',r.am?`<span class="chip${r.am==='worse'?' hot':''}">Next morning: ${esc(r.am)}</span>`:'',sk.size?`<span class="chip hot">${sk.size} skipped</span>`:''].join('');
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount" style="flex:1">${esc(fmt(r.d,{weekday:'long',month:'short',day:'numeric'}))}</span></div>
  <div class="ph"><div class="area">${r.t?esc(new Date(r.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</div><h2>${esc(nm)}</h2>${chips?`<div class="chips" style="margin-top:8px">${chips}</div>`:''}</div>
- <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}`}
+ <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}${redo?`<button class="btn ghost" data-p="redo" style="width:100%;margin-top:20px">Do it again</button>`:''}`}
 function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount">${esc(e.a)}</span></div><div class="pimg">${img(e.img)}</div><div class="ph"><h2>${e.n}</h2><div class="chips" style="margin-top:8px"><span class="chip">${e.lift||e.reps||(e.secs?(e.secs>=60?e.secs/60+' min':e.secs+'s')+(e.side?' each side':''):holdSecs(id)+'s hold'+(e.side?' each side':''))}</span>${TAGS[id]?`<span class="chip">${TAGS[id].pt}</span>`:''}${e.pos?`<span class="chip hot">${e.pos}</span>`:''}</div><ul>${e.c.map(c=>`<li>${c}</li>`).join('')}</ul></div>`}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -507,6 +507,7 @@ function walkInputs(){const m=$('#wm'),i=$('#wi');if(m)P.walk.mins=m.value.trim(
 $('#pw').addEventListener('input',e=>{if(!P)return;if(e.target.id==='pn')P.note=e.target.value;if(e.target.id==='lw'||e.target.id==='lr'){const s=P.steps[P.i];const v=P.lifts[s.id]||(P.lifts[s.id]={w:'',r:''});v[e.target.id==='lw'?'w':'r']=e.target.value.trim()}if(e.target.id==='wm'||e.target.id==='wi')walkInputs();if(P.rev){if(e.target.id==='rb')P.rev.best=e.target.value;if(e.target.id==='rw')P.rev.worst=e.target.value;if(e.target.id==='rn')P.rev.n=e.target.value}});
 $('#pw').addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b||!P)return;const a=b.dataset.p;
  if(a==='close'){if(P.view||P.i===0||confirmClose(b))closeP();return}
+ if(a==='redo'){const R=P.redo;if(R)openBlock(R.k,R.d,R.min);return}
  if(a==='sound'){openSettings();return}
  if(P.view)return;
  if(a==='ovw'){if(P.mode==='hold'||P.mode==='rest'){P.peek=true;drawP();$('#pl').scrollTop=0;return}stopTick();tempoStop();if(P.mode==='hold'||P.mode==='rest'){P.mode='ready'}P.ov=true;drawP();return}
