@@ -21,6 +21,7 @@ struct TrainApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .active { web.becameActive() }
+            if p == .background { web.scheduleNudges(after: 0) }
         }
     }
 }
