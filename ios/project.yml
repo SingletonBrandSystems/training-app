@@ -39,6 +39,7 @@ targets:
           UIColorName: Bg
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
         UIStatusBarStyle: UIStatusBarStyleDefault
         UIBackgroundModes:
           - audio
