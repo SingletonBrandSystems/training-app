@@ -32,6 +32,9 @@ struct LinkState: Codable, Hashable {
     var walkFrom: Double? = nil  // ms since 1970 the walk clock counts from, while walking
     var walkAcc: Double? = nil
     var lift: LinkLift? = nil
+    var min: Double? = nil       // a walk's target minutes
+    var zt: Int? = nil           // target heart-rate zone on cardio (1-5), nil or 0 when zone tracking is off
+    var zmax: Double? = nil      // max heart rate the zones come from
 
     var endDate: Date? { endsAt > 0 ? Date(timeIntervalSince1970: endsAt / 1000) : nil }
     var walkStart: Date? { (walkFrom ?? 0) > 0 ? Date(timeIntervalSince1970: walkFrom! / 1000) : nil }
@@ -51,6 +54,20 @@ struct LinkMessage: Codable {
 
     var data: Data? { try? JSONEncoder().encode(self) }
     static func from(_ d: Data) -> LinkMessage? { try? JSONDecoder().decode(LinkMessage.self, from: d) }
+}
+
+/// Heart-rate zones as shares of max heart rate: zone 1 from 50%, 2 from 60%, 3 from 70%, 4 from 80%, 5 from 90%.
+enum Zones {
+    static let lower: [Double] = [0.5, 0.6, 0.7, 0.8, 0.9]
+
+    /// 0 below zone 1, else 1...5.
+    static func zone(_ bpm: Double, max: Double) -> Int {
+        guard max > 0, bpm > 0 else { return 0 }
+        let f = bpm / max
+        var z = 0
+        for (i, l) in lower.enumerated() where f >= l { z = i + 1 }
+        return z
+    }
 }
 
 enum TrainActivity {

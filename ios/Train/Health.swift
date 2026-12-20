@@ -33,7 +33,8 @@ final class Health: NSObject {
         [HKObjectType.workoutType(),
          HKQuantityType(.heartRate), HKQuantityType(.restingHeartRate), HKQuantityType(.heartRateVariabilitySDNN),
          HKQuantityType(.stepCount), HKQuantityType(.bodyMass), HKQuantityType(.activeEnergyBurned),
-         HKQuantityType(.distanceWalkingRunning), HKCategoryType(.sleepAnalysis)]
+         HKQuantityType(.distanceWalkingRunning), HKCategoryType(.sleepAnalysis),
+         HKCharacteristicType(.dateOfBirth)]
     }
 
     override init() {
@@ -153,6 +154,8 @@ final class Health: NSObject {
         if let v = await latest(.bodyMass, unit: .pound(), since: cal.date(byAdding: .day, value: -14, to: now)!) { r["weight"] = v }
         if let v = await sum(.stepCount, unit: .count(), from: today, to: now) { r["steps"] = v }
         if let v = await sleepMinutes(dayStart: today) { r["sleep"] = v }
+        // Age, for heart-rate zones (the page works out max heart rate from it unless the person typed one).
+        if let y = (try? store.dateOfBirthComponents())?.year { r["age"] = Double(cal.component(.year, from: now) - y) }
         return r
     }
 

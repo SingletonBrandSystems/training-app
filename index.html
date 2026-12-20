@@ -149,6 +149,7 @@ textarea{min-height:80px;resize:vertical}
 .sheet h2{font-size:30px;margin-top:18px}
 .sheet .q{margin-top:18px;display:grid;gap:8px}
 .scale.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.live.z{display:block;padding:10px 0 4px}.zc{background:var(--card);border-radius:20px;padding:14px 16px;color:var(--ink)}.zt{display:flex;align-items:center;justify-content:space-between}.zh{font-size:40px;font-weight:850;line-height:1}.zp{font-size:13px;font-weight:800;color:#0c0d11;border-radius:999px;padding:5px 11px}.zb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:14px}.zb i{position:relative;height:10px;border-radius:5px}.zb i.tg{box-shadow:0 0 0 2px var(--ink)}.zb b{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:7px;background:#fff;box-shadow:0 0 0 3px var(--card)}.zl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px;font-size:11px;text-align:center;color:var(--soft)}.zl .on{color:var(--ink);font-weight:800}.zq{margin-top:10px;font-size:15px;font-weight:750}.zq small{font-weight:600;color:var(--soft)}.zs{display:flex;justify-content:space-between;margin-top:10px;font-size:16px;font-weight:750}.zs small{font-size:12px;color:var(--soft);font-weight:600}.fsum{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;background:var(--card);border-radius:20px;padding:14px 16px;margin-top:14px}.fsum b{display:block;font-size:24px}.fsum span{font-size:12px;color:var(--soft);font-weight:600}
 .live{display:flex;gap:12px;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--soft);padding:6px 0 2px}.live .hrt{color:#ff3b30}.live .wch{font-size:11px;font-weight:600;opacity:.7}
 .ready .rg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ready .rg span{display:block;font-size:12px;color:var(--soft);font-weight:600}.ready .rg b{font-size:18px}.ready .rg small{font-size:12px;color:var(--soft);font-weight:600}
 .edrow{background:var(--card);border-radius:16px;padding:14px;display:grid;gap:10px;margin-top:10px}
@@ -446,7 +447,7 @@ function openEntry(id,redo){const r=log.find(x=>x.id===id);if(!r)return;const B=
  else if(r.m==='walk')rows=row('treadmill','Treadmill walk',`${esc(r.mins||'?')} min${r.inc!==''&&r.inc!=null?' at '+esc(r.inc)+'% incline':''}`);
  else if(r.m==='rehab')rows=(B?.ex||[]).map(x=>row(EX[x].img,EX[x].n,sk.has(x)?'Skipped':'Done',sk.has(x)?'sk':'')).join('');
  else if(r.m==='review')rows=`<div class="card" style="display:grid;gap:6px"><p><b>Week felt:</b> ${esc(r.energy)}/5</p>${r.best?`<p><b>Better:</b> ${esc(r.best)}</p>`:''}${r.worst?`<p><b>Worse:</b> ${esc(r.worst)}</p>`:''}${r.n?`<p>${esc(r.n)}</p>`:''}</div>`;
- const chips=[r.p!=null&&r.p!==''?`<span class="chip${+r.p>3?' hot':''}">Pain ${esc(r.p)}/10</span>`:'',r.am?`<span class="chip${r.am==='worse'?' hot':''}">Next morning: ${esc(r.am)}</span>`:'',sk.size?`<span class="chip hot">${sk.size} skipped</span>`:'',r.hr?`<span class="chip">Avg ${esc(r.hr.avg)} bpm · max ${esc(r.hr.max)}</span>`:'',r.hr&&r.hr.kcal?`<span class="chip">${esc(r.hr.kcal)} kcal${r.hr.mi?' · '+esc(r.hr.mi)+' mi':''}</span>`:''].join('');
+ const chips=[r.p!=null&&r.p!==''?`<span class="chip${+r.p>3?' hot':''}">Pain ${esc(r.p)}/10</span>`:'',r.am?`<span class="chip${r.am==='worse'?' hot':''}">Next morning: ${esc(r.am)}</span>`:'',sk.size?`<span class="chip hot">${sk.size} skipped</span>`:'',r.hr?`<span class="chip">Avg ${esc(r.hr.avg)} bpm · max ${esc(r.hr.max)}</span>`:'',r.hr&&r.hr.kcal?`<span class="chip">${esc(r.hr.kcal)} kcal${r.hr.mi?' · '+esc(r.hr.mi)+' mi':''}</span>`:'',r.hr&&r.hr.z&&+r.hr.z[1]?`<span class="chip">${esc(r.hr.z[1])} min in Zone 2</span>`:''].join('');
  $('#pw').innerHTML=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><span class="pcount" style="flex:1">${esc(fmt(r.d,{weekday:'long',month:'short',day:'numeric'}))}</span></div>
  <div class="ph"><div class="area">${r.t?esc(new Date(r.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})):''}</div><h2>${esc(nm)}</h2>${chips?`<div class="chips" style="margin-top:8px">${chips}</div>`:''}</div>
  <div class="ovl">${rows}</div>${r.n&&r.m!=='review'&&!r.manual?`<p class="note" style="margin-top:12px">${esc(r.n)}</p>`:''}${!r.manual&&r.m!=='review'?`<button class="btn ghost" data-p="edit" data-id="${esc(r.id)}" style="width:100%;margin-top:20px">Edit session</button>`:''}${redo?`<button class="btn ghost" data-p="redo" style="width:100%;margin-top:10px">Do it again</button>`:''}`}
@@ -508,7 +509,7 @@ function drawP0(){if(!P||P.view)return;if(P.peek&&P.mode!=='hold'&&P.mode!=='res
   <div class="timer"><span></span>${ringHTML(Math.min(1,el/(P.min*60000)),`${m}:${pad(sec)}`,w.run?`of ${P.min} min`:el?'paused':'ready')}<span></span></div>
   <div class="fields"><label>Minutes<input id="wm" inputmode="numeric" value="${esc(w.mins||(el>=60000?Math.round(el/60000):''))}" placeholder="${P.min}"></label><label>Incline %<input id="wi" inputmode="decimal" value="${esc(w.inc)}" placeholder="0–4"></label></div>
   <div class="pctl"><span></span><button class="btn${w.run?' ghost':''}" data-p="walk">${w.run?'Pause':el?'Resume':'Start walk'}</button><button class="btn ghost sm" data-p="next">Finish</button></div>`}
- else if(s.t==='finish'){h+=`<div class="sheet"><h2>Nice work.<br>How did that feel?</h2><div class="q"><span>Worst pain during, 0 to 10</span><div class="scale" data-p="pain">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${P.pain===i}">${i}</button>`).join('')}</div></div>
+ else if(s.t==='finish'){const L=P.live;h+=`<div class="sheet"><h2>Nice work.<br>How did that feel?</h2>${L&&L.n?`<div class="fsum"><div><b>${Math.round(L.sum/L.n)}</b><span>avg bpm · max ${Math.round(L.max)}</span></div><div><b>${Math.round(L.kcal||0)}</b><span>kcal${L.dist>30?' · '+(L.dist/1609.34).toFixed(2)+' mi':''}</span></div>${L.zs?`<div style="grid-column:1/-1"><b>${mmssS(L.zs[2])}</b><span>in Zone 2</span></div>`:''}</div>`:''}<div class="q"><span>Worst pain during, 0 to 10</span><div class="scale" data-p="pain">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${P.pain===i}">${i}</button>`).join('')}</div></div>
   ${P.pain>3?'<p class="warn">Above 3: next time shorten the holds or lower the effort on whatever flared.</p>':''}
   <div class="q"><span>Note (optional)</span><textarea id="pn" maxlength="300" placeholder="e.g. right knee clicky on wall sit, fine by the end">${esc(P.note)}</textarea></div>
   <div class="pctl" style="grid-template-columns:minmax(0,1fr) 2fr"><button class="btn ghost sm" data-p="back">Back</button><button class="btn" data-p="save">Save session</button></div></div>`}
@@ -568,7 +569,7 @@ $('#pw').addEventListener('click',async e=>{const b=e.target.closest('[data-p]')
   if(P.k==='lift')o.lifts=LIFTS.map(x=>{const v=P.lifts[x]||{};const sets=P.steps.map((st,j)=>st.t==='lift'&&st.id===x?{w:v.w||'',r:v.r||'',rir:v.rir??'',s:isDone(j)?'done':isSkipped(j)?'skipped':''}:null).filter(Boolean);return{x,w:v.w||'',r:v.r||'',rir:v.rir??'',sets}});
   if(P.k==='walk'){o.mins=P.walk.mins||String(P.min);o.inc=P.walk.inc}
   if(BL[P.k].k==='holds'){o.holds={};for(const id of BL[P.k].ex)o.holds[id]=holdSecs(id);if(P.eased)o.eased=P.eased}
-  b.disabled=true;try{if(P.live&&P.live.n){const L=P.live;o.hr={avg:Math.round(L.sum/L.n),max:Math.round(L.max),kcal:Math.round(L.kcal||0),mi:L.dist?Math.round(L.dist/160.934)/10:0}}await db.doc('log/'+P.d+'-'+P.k+'-'+Date.now()).set(o);P.saved=true;clearProg(P.d,P.k);toast(P.pain>3?'Saved. Ease off next time.':'Saved. Nice.');closeP()}catch(err){b.disabled=false;toast("Couldn't save. Try again.")}}
+  b.disabled=true;try{if(P.live&&P.live.n){const L=P.live;o.hr={avg:Math.round(L.sum/L.n),max:Math.round(L.max),kcal:Math.round(L.kcal||0),mi:L.dist?Math.round(L.dist/160.934)/10:0};if(L.zs){const zs=L.zs.slice(1);zs[0]+=L.zs[0];o.hr.z=zs.map(x=>Math.round(x/6)/10)}}await db.doc('log/'+P.d+'-'+P.k+'-'+Date.now()).set(o);P.saved=true;clearProg(P.d,P.k);toast(P.pain>3?'Saved. Ease off next time.':'Saved. Nice.');closeP()}catch(err){b.disabled=false;toast("Couldn't save. Try again.")}}
  else if(a==='savereview'){const r=P.rev;if(!r.energy){toast('Pick 1 to 5 for the week');return}if(!db){toast('Could not save on this device');return}
   try{await db.doc('log/'+P.d+'-review-'+Date.now()).set({d:P.d,m:'review',energy:r.energy,best:r.best.trim(),worst:r.worst.trim(),n:r.n.trim(),t:Date.now()});toast('Check-in sent');closeP()}catch(err){toast("Couldn't save. Try again.")}}
 });
@@ -585,7 +586,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797730637';
+const BUILD='1797732086';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -628,18 +629,29 @@ function watchState(){const s=P.steps[P.i]||{},e=EX[s.id]||{},B=BL[P.k],rest=P.m
  const o={block:B.n,step:Math.min(P.i+1,P.steps.length-1),total:P.steps.length-1,done:isDone(P.i),acts,kind:P.ov?'overview':rest?'rest':s.t,title:'',detail:'',secs:0,endsAt:0,left:0,paused:P.mode==='paused'};
  if(P.ov){o.title=B.n;o.detail='Start on iPhone or tap Start';if(!acts.length)o.acts=[{a:'ovstart',l:'Start'}]}
  else if(rest){o.title='Rest';o.detail=nx?'Next: '+stepName(nx):'';o.secs=s.rest||0}
- else if(s.t==='walk'){const w=P.walk;o.title='Treadmill walk';o.detail=P.min+' min target';o.walkFrom=w.run?w.start-w.acc:0;o.walkAcc=w.acc}
+ else if(s.t==='walk'){const w=P.walk;o.title='Treadmill walk';o.detail=P.min+' min target';o.walkFrom=w.run?w.start-w.acc:0;o.walkAcc=w.acc;o.min=+P.min||0;if(ao('zones')&&zoneMax())o.zt=2}
  else if(s.t==='finish'){o.title='Finish on iPhone';o.detail='Rate your pain and save'}
  else{o.title=e.n||'';if(s.t==='hold'||s.t==='timed'){o.detail=[s.side,s.sets>1?`Set ${s.set} of ${s.sets}`:''].filter(Boolean).join(' · ');o.secs=stepDur(s)}
   else if(s.t==='reps')o.detail=e.reps||'';
   else if(s.t==='lift'){const l=lastLift(s.id),v=P.lifts[s.id]||{};o.detail=l?'Last '+l.w+' lb × '+l.r:e.lift;o.lift={w:v.w||l?.w||'',r:v.r||l?.r||'',rir:v.rir??''}}}
  if(P.mode==='hold'||P.mode==='rest')o.endsAt=P.end;if(P.mode==='paused')o.left=Math.ceil(P.left);
+ const zm=zoneMax();if(zm)o.zmax=zm;
  return o}
 function pushWatch(){if(!NB||!P||P.view)return;try{const o=watchState(),j=JSON.stringify(o);if(j===wLast)return;wLast=j;NAT({t:'wstate',s:o})}catch(e){}}
-function liveHTML(){const L=P&&P.live;if(!L||!L.bpm)return'<div id="live" class="live" hidden></div>';return`<div id="live" class="live">${liveTxt(L)}</div>`}
-function liveTxt(L){return`<span class="hrt">♥ ${Math.round(L.bpm)}</span><span>${Math.round(L.kcal||0)} kcal</span>${L.dist>30?`<span>${(L.dist/1609.34).toFixed(2)} mi</span>`:''}<span class="wch">Apple Watch</span>`}
+function liveHTML(){const L=P&&P.live;if(!L||!L.bpm)return'<div id="live" class="live" hidden></div>';return`<div id="live" class="live${zoneOn()?' z':''}">${liveTxt(L)}</div>`}
+function zoneMax(){const m=+ao('maxHR');if(m>=100&&m<=230)return m;const a=HEALTH&&HEALTH.age;return a>10?Math.round(208-.7*a):0}
+const ZC=['#8a90a0','#8a90a0','var(--acc)','#34c79a','#ffb340','#ff5a3c'];
+function zoneOf(b,m){if(!m||!b)return 0;const f=b/m;return f>=.9?5:f>=.8?4:f>=.7?3:f>=.6?2:f>=.5?1:0}
+function zoneOn(){const s=P&&P.steps&&P.steps[P.i];return!!(s&&s.t==='walk'&&P.mode!=='rest'&&ao('zones')&&zoneMax())}
+function mmssS(x){x=Math.round(x||0);return Math.floor(x/60)+':'+pad(x%60)}
+function liveTxt(L){if(zoneOn()){const m=zoneMax(),z=zoneOf(L.bpm,m),c=ZC[z],cue=z===2?'In your zone':z>2?'Ease off a little':'Pick it up a little';
+ return`<div class="zc"><div class="zt"><span class="zh" style="color:${c}">♥ ${Math.round(L.bpm)}</span><span class="zp" style="background:${c}">Zone ${Math.max(1,z)}${z===2?' · on target':''}</span></div><div class="zb">${[1,2,3,4,5].map(i=>`<i style="background:${ZC[i]}"${i===2?' class="tg"':''}>${i===Math.max(1,z)?'<b></b>':''}</i>`).join('')}</div><div class="zl">${[1,2,3,4,5].map(i=>`<span${i===2?' class="on"':''}>Z${i}</span>`).join('')}</div><div class="zq" style="${z>2?'color:#ffb340':''}">${cue} <small>· target ${Math.round(m*.6)}–${Math.round(m*.7)} bpm</small></div><div class="zs"><span>${mmssS(L.zs?.[2])} <small>in zone</small></span><span>${Math.round(L.kcal||0)} <small>kcal</small></span>${L.dist>30?`<span>${(L.dist/1609.34).toFixed(2)} <small>mi</small></span>`:''}<span>${Math.round(L.sum/(L.n||1))} <small>avg</small></span></div></div>`}
+ return`<span class="hrt">♥ ${Math.round(L.bpm)}</span><span>${Math.round(L.kcal||0)} kcal</span>${L.dist>30?`<span>${(L.dist/1609.34).toFixed(2)} mi</span>`:''}<span class="wch">Apple Watch</span>`}
 window.__trainWatch=m=>{if(!P||P.view||!m)return;
- if(m.t==='hr'||m.t==='stats'){const L=P.live||(P.live={sum:0,n:0,max:0});if(m.bpm){L.bpm=m.bpm;L.sum+=m.bpm;L.n++;L.max=Math.max(L.max,m.bpm)}if(m.kcal!=null)L.kcal=m.kcal;if(m.dist!=null)L.dist=m.dist;const el=$('#live');if(el&&L.bpm){el.hidden=false;el.innerHTML=liveTxt(L)}return}
+ if(m.t==='hr'||m.t==='stats'){const L=P.live||(P.live={sum:0,n:0,max:0});if(m.bpm){L.bpm=m.bpm;L.sum+=m.bpm;L.n++;L.max=Math.max(L.max,m.bpm)}if(m.kcal!=null)L.kcal=m.kcal;if(m.dist!=null)L.dist=m.dist;
+  const now=Date.now(),mx=zoneMax();if(m.bpm&&mx){L.zs=L.zs||[0,0,0,0,0,0];const z=zoneOf(m.bpm,mx);if(L.at)L.zs[z]+=Math.min(10,(now-L.at)/1000);L.at=now;
+   if(zoneOn()&&P.walk&&P.walk.run){if(z===2)L.out=0;else{L.out=L.out||now;if(now-L.out>30000&&now-(L.cue||0)>90000){L.cue=now;A.say(z>2?'Heart rate is high. Ease off a little.':'Pick up the pace a little.')}}}}
+  const el=$('#live');if(el&&L.bpm){el.hidden=false;el.className='live'+(zoneOn()?' z':'');el.innerHTML=liveTxt(L)}return}
  if(m.t==='lift'){const s=P.steps[P.i];if(s.t!=='lift')return;const v=P.lifts[s.id]||(P.lifts[s.id]={w:'',r:''});const L=m.lift||m;v.w=String(L.w);v.r=String(L.r);v.rir=String(L.rir);drawP0();const b=document.querySelector('#pw [data-p="lift"]');if(b)b.click();return}
  if(m.t==='tap'&&/^[a-z]+$/.test(m.a||'')){if(P.ov&&m.a==='ovstart'&&!document.querySelector('#pw [data-p="ovstart"]')){A.unlock();P.ov=false;const f=P.steps.findIndex((x,j)=>!isDone(j)&&x.t!=='finish');P.i=f<0?P.steps.length-1:f;P.mode='ready';drawP();return}const b=document.querySelector(`#pw .pctl [data-p="${m.a}"], #pw [data-p="${m.a}"]`);if(b)b.click()}};
 function stepName(s){if(!s)return'';if(s.t==='finish')return'wrap up';if(s.t==='walk')return'treadmill walk';const e=EX[s.id];return (e?e.n:'')+(s.side?', '+s.side.toLowerCase()+' side':'')}
@@ -686,7 +698,7 @@ const vq=v=>(/^ava/i.test(v.name)?.5:0)+(/premium/i.test(v.name)?3:/enhanced/i.t
 function enVoices(){if(NB&&window.__trainVoices)return window.__trainVoices;try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!/novelty|whisper|bells|bubbles|organ|zarvox|trinoids|cellos|bahh|boing|deranged|hysterical|jester|albert|bad news|good news|superstar|wobble|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name))}catch(e){return[]}}
 function bestVoice(){const vs=enVoices(),vn=ao('voiceName');if(vn){const v=vs.find(x=>x.name===vn);if(v)return v}return vs.slice().sort((a,b)=>vq(b)-vq(a)||(b.lang==='en-US')-(a.lang==='en-US'))[0]||null}
 try{speechSynthesis.onvoiceschanged=()=>{if($('#set').classList.contains('on'))openSettings()}}catch(e){}
-const AD={nudges:true,nAM:'07:30',nMid:'12:30',nPM:'18:30',awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,vol:.7,voiceName:'',up:2,down:3};
+const AD={nudges:true,nAM:'07:30',nMid:'12:30',nPM:'18:30',awake:true,sound:true,voice:true,ticks:true,tempo:true,tempoVoice:false,zones:true,maxHR:'',vol:.7,voiceName:'',up:2,down:3};
 const ao=k=>prefs.audio?.[k]??AD[k];
 const A={ctx:null,
  unlock(){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -704,7 +716,11 @@ const A={ctx:null,
 };
 function openSettings(){const el=$('#set');const vs=enVoices().sort((a,b)=>vq(b)-vq(a)||a.name.localeCompare(b.name)),bv=bestVoice(),hasHQ=vs.some(v=>vq(v)>=2);
  const tg=(k,l,sub)=>`<label class="srow"><span><b>${l}</b>${sub?`<span class="nd">${sub}</span>`:''}</span><input type="checkbox" data-a="${k}" ${ao(k)?'checked':''}></label>`;
- el.innerHTML=`<div class="sheetc"><div class="pbar"><h2 style="flex:1;font-size:26px">Sound</h2><button class="x" data-s="close" aria-label="Close">${X}</button></div>
+ el.innerHTML=`<div class="sheetc"><div class="pbar"><h2 style="flex:1;font-size:26px">Settings</h2><button class="x" data-s="close" aria-label="Close">${X}</button></div>
+ <h3 style="margin-top:6px;font-size:20px">Heart-rate zones</h3>
+ ${tg('zones','Zone tracking','On walks, shows your heart-rate zone on the phone and Watch, and nudges you back into Zone 2')}
+ <label class="srow"><span><b>Max heart rate</b><span class="nd">${zoneMax()?'Using '+zoneMax()+' bpm'+(+ao('maxHR')>=100?'':', from your age in Health'):'Add your birthday in Health, or type it here'}</span></span><input type="number" inputmode="numeric" data-a="maxHR" value="${esc(ao('maxHR'))}" placeholder="${zoneMax()||'bpm'}" style="width:90px"></label>
+ <h3 style="margin-top:18px;font-size:20px">Sound</h3>
  ${tg('awake','Keep screen awake','Screen stays on during a workout so timers and voice keep going')}
  ${tg('sound','Sound effects','Start, countdown and finish tones')}
  ${tg('ticks','Second ticks','A soft tick every second during holds')}

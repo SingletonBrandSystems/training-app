@@ -15,6 +15,13 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var distance: Double = 0   // meters
     @Published private(set) var linkProblem: String?
     @Published private(set) var startDate: Date?
+    @Published private(set) var hrAvg: Double = 0
+    /// Seconds spent in each heart-rate zone, index 0 = below zone 1.
+    @Published private(set) var zoneSecs: [Double] = Array(repeating: 0, count: 6)
+    private var hrSum = 0.0, hrN = 0.0
+    private var lastHRAt: Date?
+    private var outSince: Date?
+    private var lastNudge = Date.distantPast
 
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
@@ -54,6 +61,9 @@ final class WorkoutManager: NSObject, ObservableObject {
             heartRate = 0
             energy = 0
             distance = 0
+            hrAvg = 0; hrSum = 0; hrN = 0
+            zoneSecs = Array(repeating: 0, count: 6)
+            lastHRAt = nil; outSince = nil
             hasState = false
             mirrorWorks = false
             linkProblem = nil
@@ -140,6 +150,26 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
     }
 
+    /// Average, time in each zone, and a tap on the wrist when a cardio block drifts out of its target zone.
+    private func trackHR(_ hr: Double) {
+        let now = Date()
+        hrSum += hr; hrN += 1; hrAvg = hrSum / hrN
+        let mx = state.zmax ?? 0
+        guard mx > 0 else { return }
+        let z = Zones.zone(hr, max: mx)
+        if let last = lastHRAt { zoneSecs[z] += min(now.timeIntervalSince(last), 10) }
+        lastHRAt = now
+        let zt = state.zt ?? 0
+        guard zt > 0, state.kind == "walk", state.walkStart != nil else { outSince = nil; return }
+        if z == zt || (zt == 1 && z == 0) { outSince = nil; return }
+        let since = outSince ?? now
+        outSince = since
+        if now.timeIntervalSince(since) >= 20, now.timeIntervalSince(lastNudge) >= 60 {
+            lastNudge = now
+            WKInterfaceDevice.current().play(z > zt ? .directionDown : .directionUp)
+        }
+    }
+
     private func finished() {
         let save = saveOnEnd
         guard let b = builder else { return reset() }
@@ -196,7 +226,7 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
         Task { @MainActor in
             if let kcal { self.energy = kcal }
             if let dist { self.distance = dist }
-            if let hr { self.heartRate = hr }
+            if let hr { self.heartRate = hr; self.trackHR(hr) }
             // Live stats to the phone every 5 seconds.
             if self.heartRate > 0, Date().timeIntervalSince(self.lastHRSent) >= 5 {
                 self.lastHRSent = Date()
