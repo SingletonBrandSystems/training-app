@@ -1,4 +1,5 @@
 import HealthKit
+import WatchConnectivity
 import WatchKit
 
 @MainActor
@@ -11,12 +12,24 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var hasState = false
     @Published private(set) var heartRate: Double = 0
     @Published private(set) var energy: Double = 0
+    @Published private(set) var distance: Double = 0   // meters
+    @Published private(set) var linkProblem: String?
     @Published private(set) var startDate: Date?
 
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var saveOnEnd = true
     private var lastHRSent = Date.distantPast
+    private var mirrorWorks = false
+    private var helloTask: Task<Void, Never>?
+
+    override init() {
+        super.init()
+        if WCSession.isSupported() {
+            WCSession.default.delegate = self
+            WCSession.default.activate()
+        }
+    }
 
     func authorize() async {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned),
@@ -40,14 +53,32 @@ final class WorkoutManager: NSObject, ObservableObject {
             saveOnEnd = true
             heartRate = 0
             energy = 0
+            distance = 0
             hasState = false
+            mirrorWorks = false
+            linkProblem = nil
             let now = Date()
             startDate = now
             active = true
             s.startActivity(with: now)
             Task {
                 try? await b.beginCollection(at: now)
-                try? await s.startMirroringToCompanionDevice()
+                // Link the session to the iPhone; retry, since the phone may still be waking up.
+                for attempt in 1...5 {
+                    do { try await s.startMirroringToCompanionDevice(); break }
+                    catch {
+                        if attempt == 5 { self.linkProblem = error.localizedDescription }
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    }
+                }
+            }
+            // Until the phone has sent the current step, keep asking for it.
+            helloTask?.cancel()
+            helloTask = Task {
+                while !Task.isCancelled, self.active, !self.hasState {
+                    self.send(LinkMessage(t: "hello"), both: true)
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                }
             }
         } catch {
             active = false
@@ -72,12 +103,22 @@ final class WorkoutManager: NSObject, ObservableObject {
         WKInterfaceDevice.current().play(.success)
     }
 
-    private func send(_ m: LinkMessage) {
-        guard let s = session, let d = m.data else { return }
-        Task { try? await s.sendToRemoteWorkoutSession(data: d) }
+    /// Sends to the phone over the mirrored session once it has proved to work, otherwise over WatchConnectivity.
+    /// `both` sends over both (only for messages that are safe to receive twice).
+    private func send(_ m: LinkMessage, both: Bool = false) {
+        guard let d = m.data else { return }
+        if let s = session, mirrorWorks || both {
+            Task { try? await s.sendToRemoteWorkoutSession(data: d) }
+            if !both { return }
+        }
+        let wc = WCSession.default
+        if WCSession.isSupported(), wc.activationState == .activated, wc.isReachable {
+            wc.sendMessageData(d, replyHandler: nil, errorHandler: nil)
+        }
     }
 
-    private func received(_ m: LinkMessage) {
+    private func received(_ m: LinkMessage, viaMirror: Bool) {
+        if viaMirror { mirrorWorks = true }
         switch m.t {
         case "state":
             guard let new = m.state else { return }
@@ -85,7 +126,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             state = new
             let first = !hasState
             hasState = true
-            if first { return }
+            linkProblem = nil
+            if first || new == old { return }
             // Haptics for what the phone's voice says out loud.
             if new.kind == "rest" && old.kind != "rest" { WKInterfaceDevice.current().play(.stop) }
             else if old.kind == "rest" && new.kind != "rest" { WKInterfaceDevice.current().play(.start) }
@@ -109,6 +151,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     private func reset() {
+        helloTask?.cancel()
         session = nil
         builder = nil
         active = false
@@ -129,7 +172,7 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ s: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
         let msgs = data.compactMap(LinkMessage.from)
-        Task { @MainActor in for m in msgs { self.received(m) } }
+        Task { @MainActor in for m in msgs { self.received(m, viaMirror: true) } }
     }
 
     nonisolated func workoutSession(_ s: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {}
@@ -140,18 +183,31 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
 
     nonisolated func workoutBuilder(_ b: HKLiveWorkoutBuilder, didCollectDataOf types: Set<HKSampleType>) {
         let hrType = HKQuantityType(.heartRate), enType = HKQuantityType(.activeEnergyBurned)
+        let dType = HKQuantityType(.distanceWalkingRunning)
         let hr = types.contains(hrType)
             ? b.statistics(for: hrType)?.mostRecentQuantity()?.doubleValue(for: .count().unitDivided(by: .minute())) : nil
         let kcal = types.contains(enType)
             ? b.statistics(for: enType)?.sumQuantity()?.doubleValue(for: .kilocalorie()) : nil
+        let dist = types.contains(dType)
+            ? b.statistics(for: dType)?.sumQuantity()?.doubleValue(for: .meter()) : nil
         Task { @MainActor in
             if let kcal { self.energy = kcal }
-            guard let hr else { return }
-            self.heartRate = hr
-            if Date().timeIntervalSince(self.lastHRSent) >= 5 {
+            if let dist { self.distance = dist }
+            if let hr { self.heartRate = hr }
+            // Live stats to the phone every 5 seconds.
+            if self.heartRate > 0, Date().timeIntervalSince(self.lastHRSent) >= 5 {
                 self.lastHRSent = Date()
-                self.send(LinkMessage(t: "hr", bpm: hr))
+                self.send(LinkMessage(t: "stats", bpm: self.heartRate, kcal: self.energy, dist: self.distance))
             }
         }
+    }
+}
+
+extension WorkoutManager: WCSessionDelegate {
+    nonisolated func session(_ s: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+
+    nonisolated func session(_ s: WCSession, didReceiveMessageData data: Data) {
+        guard let m = LinkMessage.from(data) else { return }
+        Task { @MainActor in self.received(m, viaMirror: false) }
     }
 }

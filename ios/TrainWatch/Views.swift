@@ -65,18 +65,31 @@ struct StepView: View {
                 }
                 if !wm.hasState {
                     Text("Connecting to iPhone…").font(.headline)
+                    Text("Keep Train open on your iPhone.").font(.footnote).foregroundStyle(.secondary)
+                    if let p = wm.linkProblem { Text(p).font(.caption2).foregroundStyle(.secondary) }
+                    stats
                 } else {
                     Text(st.title).font(.headline).lineLimit(2)
                     if !st.detail.isEmpty {
                         Text(st.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                     }
                     clock
+                    if st.kind == "walk" { stats }
                     if st.done { Label("Done", systemImage: "checkmark").font(.footnote).foregroundStyle(.tint) }
                     if st.kind == "lift" { LiftPanel(state: st) }
                     actions
                 }
             }
         }
+    }
+
+    /// Calories and distance (distance only once there is some, e.g. on a walk).
+    @ViewBuilder private var stats: some View {
+        HStack(spacing: 10) {
+            if wm.energy > 0 { Text("\(Int(wm.energy)) kcal") }
+            if wm.distance > 30 { Text(String(format: "%.2f mi", wm.distance / 1609.34)) }
+        }
+        .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var clock: some View {

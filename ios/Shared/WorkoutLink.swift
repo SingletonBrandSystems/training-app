@@ -38,12 +38,15 @@ struct LinkState: Codable, Hashable {
 }
 
 struct LinkMessage: Codable {
-    /// state (phone → watch), end (phone → watch), tap / lift (watch → phone), hr (watch → phone)
+    /// state (phone → watch), end (phone → watch), tap / lift (watch → phone), stats (watch → phone),
+    /// hello (watch → phone: "send me the current step")
     var t: String
     var state: LinkState? = nil
     var a: String? = nil
     var lift: LinkLift? = nil
     var bpm: Double? = nil
+    var kcal: Double? = nil
+    var dist: Double? = nil   // meters
     var save: Bool? = nil
 
     var data: Data? { try? JSONEncoder().encode(self) }

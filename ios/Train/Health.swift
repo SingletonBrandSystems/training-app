@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import WatchConnectivity
 
 /// Apple Health for the iPhone app:
 /// - asks once for permission,
@@ -37,6 +38,10 @@ final class Health: NSObject {
 
     override init() {
         super.init()
+        if WCSession.isSupported() {
+            WCSession.default.delegate = self
+            WCSession.default.activate()
+        }
         guard available else { return }
         // A workout the Watch starts is mirrored here, so the phone can follow and steer it.
         store.workoutSessionMirroringStartHandler = { [weak self] session in
@@ -93,6 +98,16 @@ final class Health: NSObject {
         }
     }
 
+    /// Every message from the Watch, from either channel.
+    fileprivate func incoming(_ m: LinkMessage) {
+        if started != nil { watchRan = true }
+        if m.t == "hello" {
+            if let s = lastState { send(LinkMessage(t: "state", state: s)) }
+            return
+        }
+        onWatch?(m)
+    }
+
     private func adopt(_ session: HKWorkoutSession) {
         mirrored = session
         watchRan = true
@@ -100,9 +115,14 @@ final class Health: NSObject {
         if let s = lastState { send(LinkMessage(t: "state", state: s)) }
     }
 
+    /// Sends over the mirrored workout session and, as a backup, WatchConnectivity.
+    /// The Watch ignores a state it already has, so a double delivery is harmless.
     private func send(_ m: LinkMessage) {
-        guard let s = mirrored, let d = m.data else { return }
-        Task { try? await s.sendToRemoteWorkoutSession(data: d) }
+        guard let d = m.data else { return }
+        if let s = mirrored { Task { try? await s.sendToRemoteWorkoutSession(data: d) } }
+        if WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable {
+            WCSession.default.sendMessageData(d, replyHandler: nil, errorHandler: nil)
+        }
     }
 
     // MARK: readiness
@@ -179,10 +199,21 @@ extension Health: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ s: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
         let msgs = data.compactMap(LinkMessage.from)
-        Task { @MainActor in for m in msgs { self.onWatch?(m) } }
+        Task { @MainActor in for m in msgs { self.incoming(m) } }
     }
 
     nonisolated func workoutSession(_ s: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {
         Task { @MainActor in if self.mirrored === s { self.mirrored = nil } }
+    }
+}
+
+extension Health: WCSessionDelegate {
+    nonisolated func session(_ s: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    nonisolated func sessionDidBecomeInactive(_ s: WCSession) {}
+    nonisolated func sessionDidDeactivate(_ s: WCSession) { s.activate() }
+
+    nonisolated func session(_ s: WCSession, didReceiveMessageData data: Data) {
+        guard let m = LinkMessage.from(data) else { return }
+        Task { @MainActor in self.incoming(m) }
     }
 }
