@@ -80,6 +80,7 @@ final class Health: NSObject {
         if watchRan {
             // The Watch ran the session: it ends it and saves the workout with heart rate, or discards it.
             send(LinkMessage(t: "end", save: save))
+            queueEnd(save: save)
             mirrored = nil
             watchRan = false
             return
@@ -123,6 +124,14 @@ final class Health: NSObject {
         if WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable {
             WCSession.default.sendMessageData(d, replyHandler: nil, errorHandler: nil)
         }
+    }
+
+    /// "End" must not get lost: WatchConnectivity queues this and delivers it when the Watch is next in reach.
+    /// The Watch ignores it if its workout began after this time.
+    private func queueEnd(save: Bool) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+              let d = LinkMessage(t: "end", save: save).data else { return }
+        WCSession.default.transferUserInfo(["m": d, "at": Date().timeIntervalSince1970])
     }
 
     // MARK: readiness

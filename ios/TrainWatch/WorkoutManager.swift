@@ -175,7 +175,10 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
         Task { @MainActor in for m in msgs { self.received(m, viaMirror: true) } }
     }
 
-    nonisolated func workoutSession(_ s: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {}
+    nonisolated func workoutSession(_ s: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {
+        // Fall back to WatchConnectivity until the mirror proves itself again.
+        Task { @MainActor in self.mirrorWorks = false }
+    }
 }
 
 extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
@@ -209,5 +212,15 @@ extension WorkoutManager: WCSessionDelegate {
     nonisolated func session(_ s: WCSession, didReceiveMessageData data: Data) {
         guard let m = LinkMessage.from(data) else { return }
         Task { @MainActor in self.received(m, viaMirror: false) }
+    }
+
+    /// A queued "end" from the phone, delivered whenever the Watch came back in reach.
+    nonisolated func session(_ s: WCSession, didReceiveUserInfo info: [String: Any]) {
+        guard let d = info["m"] as? Data, let m = LinkMessage.from(d), m.t == "end",
+              let at = info["at"] as? Double else { return }
+        Task { @MainActor in
+            guard self.active, let start = self.startDate, start.timeIntervalSince1970 <= at else { return }
+            self.end(save: m.save ?? true)
+        }
     }
 }
