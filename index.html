@@ -72,7 +72,7 @@ h1{font-size:clamp(32px,8vw,40px)}
 .tabs a{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;color:var(--soft);text-decoration:none;font-size:12px;font-weight:700;min-height:56px}
 .tabs a[aria-current=page]{color:var(--acc)}
 .tabs svg{width:24px;height:24px}
-.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.days{display:grid;grid-template-columns:repeat(var(--nd,5),minmax(0,1fr));gap:5px}
 .day{border:0;background:var(--card);border-radius:16px;padding:10px 4px;display:grid;justify-items:center;gap:4px;min-height:84px}
 .day small{font-size:12px;font-weight:700;color:var(--soft)}
 .day b{font-size:22px;font-stretch:75%;font-weight:900;line-height:1}
@@ -243,10 +243,10 @@ textarea{min-height:80px;resize:vertical}
 const EX={
 wallsit:{n:'Wall sit',a:'Knees',img:'wallsit',hold:30,c:['Slide down only to a ~60° knee bend, not deep','Weight through heels and mid-foot','Knees track over your toes']},
 calf:{n:'Seated calf-raise hold',a:'Soleus and ankle · both legs together',img:'calfhold',hold:30,c:['Both heels up together, dumbbell across both knees','Rise onto the ball of the foot','Hold mid-way up, not jammed at the top']},
-push:{n:'Incline push-up hold',a:'Chest and front shoulder',img:'pushuphold',hold:30,c:['Hands on the bench or a rack bar','Lower halfway and hold still','Body in one line, ribs down, breathe']},
+push:{n:'Incline push-up hold',a:'Chest and front shoulder',img:'pushuphold',hold:30,c:['Hands on the bench or a rack bar, higher if form breaks','Lower halfway and hold still','Body in one line, ribs down, breathe']},
 exrot:{n:'Band external rotation hold',a:'Rotator cuff',img:'exrot',hold:30,side:1,sl:'arm',c:['Elbow pinned at your side, bent 90°','Small towel roll under the arm','Rotate out a little, hold against the band']},
 curlh:{n:'Curl hold at 90°',a:'Elbows',img:'curlhold',hold:30,c:['Upper arm still against your side','Forearm level, wrist neutral','Moderate dumbbell, smooth breathing']},
-pdown:{n:'Triceps pushdown hold',a:'Elbows',img:'pushdown',hold:30,c:['Band or cable from above','Push only halfway down and hold','Elbows stay at your sides']},
+pdown:{n:'Triceps pushdown hold',a:'Elbows',img:'pushdown',hold:30,c:['Band or cable from above, light enough to hold 30s cleanly','Push only halfway down and hold','Elbows stay at your sides']},
 bridge:{n:'Glute bridge hold',a:'Glutes and hips',img:'bridge',hold:30,c:['Hips level, squeeze your glutes','Back neutral, not arched','Breathe, ribs stay down']},
 lbridge:{n:'Long-lever bridge hold',a:'Hamstring tendon',img:'longbridge',hold:20,c:['Heels on the bench, knees slightly bent','Lift hips just off the floor','First one to drop if your back tightens']},
 birddog:{n:'Bird dog hold',a:'Low-back endurance',img:'birddog',hold:10,side:1,c:['Opposite arm and leg reach long','Back flat like a tabletop','Small reach is fine, no arching']},
@@ -292,12 +292,15 @@ lift:{n:'Strength: 3 supported lifts',img:'dbbench',k:'lift',ex:LIFTS,min:15},
 rehab:{n:'Foot and soleus rehab',img:'pails',k:'rehab',ex:['pails','sstretch','toelift','toespread','spreaders'],min:12},
 review:{n:'Sunday check-in',img:null,k:'review',min:3}
 };
+const WEEK={n:2,label:'Dec 21 – 27',note:'Same blocks as week 1, now a real baseline. Strength on Wednesday and Saturday, 72 hours apart. Lifts: same weights as last time, but stop at the top of the rep range so 4–5 reps stay in the tank. Holds: if form breaks, end the hold there. Christmas Day is light. Sunday we check in and set week 3.'};
 const PLAN=[
-{d:'2026-12-16',t:'Settle-in day',b:[['walk',25],'tendon','back','rehab']},
-{d:'2026-12-17',t:'Strength day 1',b:['primer','lift','tendon',['walk',20],'rehab']},
-{d:'2026-12-18',t:'Recovery and holds',b:[['walk',25],'tendon','back','rehab']},
-{d:'2026-12-19',t:'Longer walk',b:[['walk',30],'tendon','back','rehab']},
-{d:'2026-12-20',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab','review']}
+{d:'2026-12-21',t:'Settle-in day',b:[['walk',25],'tendon','back','rehab']},
+{d:'2026-12-22',t:'Walk and back',b:[['walk',25],'primer','back','rehab']},
+{d:'2026-12-23',t:'Strength day 1',b:['primer','lift','tendon',['walk',20],'rehab']},
+{d:'2026-12-24',t:'Recovery and holds',b:[['walk',25],'tendon','back','rehab']},
+{d:'2026-12-25',t:'Christmas, keep it light',b:[['walk',20],'rehab']},
+{d:'2026-12-26',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab']},
+{d:'2026-12-27',t:'Longer walk and check-in',b:[['walk',30],'tendon','back','rehab','review']}
 ];
 const AREAS=[['knees','Knees'],['shoulders','Shoulders'],['elbows','Elbows'],['back','Low back'],['soleus','Soleus']];
 const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
@@ -341,9 +344,9 @@ V.today=()=>{
  const n=p.b.filter(b=>doneOn(d,blockKey(b))).length,tot=p.b.length,pct=n/tot;
  const ch=checks[d];
  const dayIdx=PLAN.indexOf(p)+1;
- let h=`<div class="top"><div><div class="eyebrow">Week 1 · Day ${dayIdx} of 5${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
+ let h=`<div class="top"><div><div class="eyebrow">Week ${WEEK.n} · Day ${dayIdx} of ${PLAN.length}${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
  <svg class="ring" viewBox="0 0 56 56" aria-label="${n} of ${tot} done"><circle cx="28" cy="28" r="23" stroke="var(--line)" stroke-width="7" fill="none"/><circle cx="28" cy="28" r="23" stroke="var(--acc)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${(pct*144.5).toFixed(1)} 200" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${n}/${tot}</text></svg></div></div>
- <div class="days" role="group" aria-label="Pick a day">${PLAN.map(x=>{const k=x.b.map(blockKey);return `<button class="day" data-day="${x.d}" aria-pressed="${x.d===d}"><small>${fmt(x.d,{weekday:'short'})}</small><b>${pd(x.d).getDate()}</b><span class="dots">${k.map(b=>`<i class="${doneOn(x.d,b)?'y':''}"></i>`).join('')}</span></button>`}).join('')}</div>`;
+ <div class="days" role="group" aria-label="Pick a day" style="--nd:${PLAN.length}">${PLAN.map(x=>{const k=x.b.map(blockKey);return `<button class="day" data-day="${x.d}" aria-pressed="${x.d===d}"><small>${fmt(x.d,{weekday:'short'})}</small><b>${pd(x.d).getDate()}</b><span class="dots">${k.map(b=>`<i class="${doneOn(x.d,b)?'y':''}"></i>`).join('')}</span></button>`}).join('')}</div>`;
  if(!ch&&d<=t){h+=mcOpen?`<h2 class="sec">Morning check</h2>${checkCard(d)}`:`<button class="blk" id="mc-open" style="margin-top:14px;min-height:72px;grid-template-columns:52px minmax(0,1fr) 34px"><span class="th" style="width:52px;height:52px;background:var(--tint);color:var(--acc)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Morning check</b><span>30 seconds · joints and low back</span></span><span class="chk"></span></button>`}
  h+=`<h2 class="sec">${isT?"Today's plan":'Plan'}</h2><div class="blocks">${p.b.map(b=>{const k=blockKey(b),B=BL[k],dn=doneOn(d,k);
   const pr=progOf(d,k).filter(x=>typeof x==='string'&&!/^[xL]\|/.test(x)),pn=pr.length?`${pr.length} ${pr.length===1?'step':'steps'} done · `:'';
@@ -360,8 +363,8 @@ function checkCard(d){const c=draftCheck;return `<div class="card mc" id="mc" da
  <div><span style="font-weight:700;font-size:15px">Low-back tightness right now</span><div class="scale" data-a="backPain" style="margin-top:6px">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${c.backPain===i}">${i}</button>`).join('')}</div></div>
  <button class="btn" id="mc-save">Save morning check</button></div>`}
 
-V.week=()=>{const t=today();return `<div class="top"><div><div class="eyebrow">Dec 16 – 20</div><h1>Week 1</h1></div></div>
- <p class="note">Two short strength days 72 hours apart, tendon holds every day, an easy treadmill walk daily. Sunday we look at how it went and set week 2.</p>
+V.week=()=>{const t=today();return `<div class="top"><div><div class="eyebrow">${WEEK.label}</div><h1>Week ${WEEK.n}</h1></div></div>
+ <p class="note">${esc(WEEK.note)}</p>
  <div class="wk" style="margin-top:14px">${PLAN.map(p=>`<button class="wkd" data-day="${p.d}"><h3>${fmt(p.d,{weekday:'long',month:'short',day:'numeric'})} ${p.d===t?'<span class="today-tag">Today</span>':`<span>${esc(p.t)}</span>`}</h3><ul>${p.b.map(b=>{const k=blockKey(b);return `<li class="${doneOn(p.d,k)?'y':''}"><i></i>${BL[k].n}${k==='walk'?` · ${b[1]} min`:''}</li>`}).join('')}</ul></button>`).join('')}</div>`};
 
 V.progress=()=>{
@@ -370,7 +373,7 @@ V.progress=()=>{
  const walks=log.filter(r=>r.m==='walk').reduce((s,r)=>s+(+r.mins||0),0);
  const sessions=log.filter(r=>r.m!=='review').length;
  const sorted=[...log].sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,40);
- return `<div class="top"><div><div class="eyebrow">Week 1</div><h1>Progress</h1></div></div>
+ return `<div class="top"><div><div class="eyebrow">Week ${WEEK.n}</div><h1>Progress</h1></div></div>
  <div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center"><div><div class="big">${sessions}</div><span class="note">sessions</span></div><div><div class="big">${walks}</div><span class="note">walk minutes</span></div><div><div class="big">${Object.keys(checks).length}</div><span class="note">morning checks</span></div></div>
  <h2 class="sec">Low-back tightness, mornings</h2><div class="card"><div class="bars">${bars}</div><p class="note" style="margin-top:8px">Orange means above 3. Two orange mornings in a row: drop the long-lever bridge first.</p></div>
  <div class="card" style="display:grid;gap:8px;margin-top:18px"><b>Share with your coach</b><p class="note">Copies your whole log so you can paste it into Claude.</p><button class="btn" id="copylog">Copy log for coach</button><button class="btn ghost" id="implog">Import a log</button><textarea id="impbox" hidden placeholder="Paste a log here, then tap Import again"></textarea></div>
@@ -507,11 +510,11 @@ function drawP(){if(!P||P.view)return;if(P.peek&&P.mode!=='hold'&&P.mode!=='rest
   ${P.pain>3?'<p class="warn">Above 3: next time shorten the holds or lower the effort on whatever flared.</p>':''}
   <div class="q"><span>Note (optional)</span><textarea id="pn" maxlength="300" placeholder="e.g. right knee clicky on wall sit, fine by the end">${esc(P.note)}</textarea></div>
   <div class="pctl" style="grid-template-columns:minmax(0,1fr) 2fr"><button class="btn ghost sm" data-p="back">Back</button><button class="btn" data-p="save">Save session</button></div></div>`}
- else if(s.t==='review'){const r=P.rev||(P.rev={energy:null,best:'',worst:'',n:''});h+=`<div class="sheet"><h2>Week 1 check-in</h2><p class="note" style="margin-top:6px">Your coach reads this before setting week 2.</p>
+ else if(s.t==='review'){const r=P.rev||(P.rev={energy:null,best:'',worst:'',n:''});h+=`<div class="sheet"><h2>Week ${WEEK.n} check-in</h2><p class="note" style="margin-top:6px">Your coach reads this before setting week ${WEEK.n+1}.</p>
   <div class="q"><span>Overall, how did the week feel? (1 rough, 5 great)</span><div class="scale" data-p="energy" style="grid-template-columns:repeat(5,minmax(0,1fr))">${[1,2,3,4,5].map(i=>`<button data-v="${i}" aria-pressed="${r.energy===i}">${i}</button>`).join('')}</div></div>
   <div class="q"><span>What felt better?</span><input id="rb" value="${esc(r.best)}" placeholder="e.g. knees less clicky"></div>
   <div class="q"><span>What flared or felt worse?</span><input id="rw" value="${esc(r.worst)}" placeholder="e.g. back tight after Thursday"></div>
-  <div class="q"><span>Anything else for week 2?</span><textarea id="rn">${esc(r.n)}</textarea></div>
+  <div class="q"><span>Anything else for week ${WEEK.n+1}?</span><textarea id="rn">${esc(r.n)}</textarea></div>
   <div class="pctl" style="grid-template-columns:1fr"><button class="btn" data-p="savereview">Send check-in</button></div></div>`}
  $('#pw').innerHTML=h}
 function lastLift(id){const rs=log.filter(r=>r.lifts).sort((a,b)=>(b.t||0)-(a.t||0));for(const r of rs){const l=r.lifts.find(x=>x.x===id&&x.w);if(l)return l}return null}
@@ -580,7 +583,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797559745';
+const BUILD='1797866164';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
