@@ -338,15 +338,19 @@ lift:{n:'Strength: 3 supported lifts',img:'dbbench',k:'lift',ex:LIFTS,min:15},
 rehab:{n:'Foot and soleus rehab',img:'pails',k:'rehab',ex:['pails','sstretch','toelift','toespread','spreaders'],min:12},
 review:{n:'Sunday check-in',img:null,k:'review',min:3}
 };
-const WEEKS=[
+// Past weeks. When a new week starts, move the current WEEK and PLAN in here.
+const PAST_WEEKS=[
 {n:1,label:'Dec 16 – 20',tag:'testing week',summary:'Pain stayed at 0. Lifts ended with 2–3 reps left, so week 2 stops sooner. Form broke on push-up and pushdown holds.',plan:[
 {d:'2026-12-16',t:'Settle-in day',b:[['walk',25],'tendon','back','rehab']},
 {d:'2026-12-17',t:'Strength day 1',b:['primer','lift','tendon',['walk',20],'rehab']},
 {d:'2026-12-18',t:'Recovery and holds',b:[['walk',25],'tendon','back','rehab']},
 {d:'2026-12-19',t:'Longer walk',b:[['walk',30],'tendon','back','rehab']},
 {d:'2026-12-20',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab','review']}
-]},
-{n:2,label:'Dec 21 – 27',tag:'baseline week',note:'Same blocks as week 1, now a real baseline. Strength on Wednesday and Saturday, 72 hours apart. Lifts: same weights as last time, but stop at the top of the rep range so 4–5 reps stay in the tank. Holds: if form breaks, end the hold there. Christmas Day is light. Sunday we check in and set week 3.',plan:[
+]}
+];
+// The current week. Keep PLAN as a literal list, one day per line: the iPhone widget reads it.
+const WEEK={n:2,label:'Dec 21 – 27',tag:'baseline week',note:'Same blocks as week 1, now a real baseline. Strength on Wednesday and Saturday, 72 hours apart. Lifts: same weights as last time, but stop at the top of the rep range so 4–5 reps stay in the tank. Holds: if form breaks, end the hold there. Christmas Day is light. Sunday we check in and set week 3.'};
+const PLAN=[
 {d:'2026-12-21',t:'Settle-in day',b:[['walk',25],'tendon','back','rehab']},
 {d:'2026-12-22',t:'Walk and back',b:[['walk',25],'primer','back','rehab']},
 {d:'2026-12-23',t:'Strength day 1',b:['primer','lift','tendon',['walk',20],'rehab']},
@@ -354,10 +358,8 @@ const WEEKS=[
 {d:'2026-12-25',t:'Christmas, keep it light',b:[['walk',20],'rehab']},
 {d:'2026-12-26',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab']},
 {d:'2026-12-27',t:'Longer walk and check-in',b:[['walk',30],'tendon','back','rehab','review']}
-]}
 ];
-const WEEK=(()=>{const n=new Date(),t=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');let w=WEEKS[0];for(const x of WEEKS)if(x.plan[0].d<=t)w=x;return w})();
-const PLAN=WEEK.plan;
+const WEEKS=[...PAST_WEEKS,{...WEEK,plan:PLAN}];
 const AREAS=[['knees','Knees'],['shoulders','Shoulders'],['elbows','Elbows'],['back','Low back'],['soleus','Soleus']];
 const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
 
@@ -733,7 +735,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797867026';
+const BUILD='1797867159';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
