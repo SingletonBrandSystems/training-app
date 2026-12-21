@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0c0d11);--card:light-dark(#ffffff,#171920);--ink:light-dark(#121316,#f1f2f5);--soft:light-dark(#61656f,#9ea3ae);--line:light-dark(#e3e5eb,#272a33);--tint:light-dark(#eef1ff,#1a1f38);--acc:light-dark(#2343ff,#7f95ff);--hot:light-dark(#ff4a1c,#ff7a55);--done:light-dark(#2343ff,#7f95ff);--art:light-dark(#ffffff,#1b1e26)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0c0d11);--card:light-dark(#ffffff,#171920);--ink:light-dark(#121316,#f1f2f5);--soft:light-dark(#61656f,#9ea3ae);--line:light-dark(#e3e5eb,#272a33);--tint:light-dark(#eef1ff,#1a1f38);--acc:light-dark(#2343ff,#7f95ff);--hot:light-dark(#ff4a1c,#ff7a55);--done:light-dark(#2343ff,#7f95ff);--art:light-dark(#ffffff,#e9ebf0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body,button,a,input,select,textarea,label{touch-action:manipulation}
@@ -49,8 +49,7 @@ h1{font-size:clamp(32px,8vw,40px)}
 .blk .chk svg{display:block}
 .blk.done .chk{background:var(--done);border-color:var(--done)}
 .blk.done b{text-decoration:line-through;text-decoration-thickness:2px;opacity:.6}
-:root[data-theme=dark] .art{filter:invert(1) hue-rotate(180deg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .art{filter:invert(1) hue-rotate(180deg)}}
+.blk .th,.mv .im,.pimg,.nextc .th,.ovm .th,.erow .th{color:#121316}
 .mc{display:grid;gap:12px}
 .mrow{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px}
 .mrow>span{font-weight:700;font-size:15px}
@@ -124,8 +123,8 @@ h1{font-size:clamp(32px,8vw,40px)}
 .pimg{margin-top:12px;background:var(--art);border-radius:22px;aspect-ratio:1/.82;max-height:40vh;display:grid;place-items:center;overflow:hidden;position:relative}
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6px}
 .pimg.flip img{transform:scaleX(-1)}
-.pimg .side{position:absolute;top:12px;left:12px;background:var(--ink);color:var(--bg);font-weight:850;border-radius:10px;padding:4px 10px;font-size:15px}
-.pimg .set{position:absolute;top:12px;right:12px;background:var(--card);font-weight:800;border-radius:10px;padding:4px 10px;font-size:15px;color:var(--ink)}
+.pimg .side{position:absolute;top:12px;left:12px;background:#121316;color:#fff;font-weight:850;border-radius:10px;padding:4px 10px;font-size:15px}
+.pimg .set{position:absolute;top:12px;right:12px;background:#fff;font-weight:800;border-radius:10px;padding:4px 10px;font-size:15px;color:#121316}
 .ph{margin-top:14px}
 .ph .area{color:var(--hot);font-weight:750;font-size:14px}
 .ph h2{font-size:30px;margin-top:2px}
@@ -586,7 +585,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797732086';
+const BUILD='1797867941';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -660,7 +659,7 @@ function nextCard(){const n=P.steps[P.i+1];if(!n)return'';if(n.t==='finish'||n.t
  const e=EX[n.id]||{};return`<div class="nextc"><span class="th${n.side==='Left'?' flip':''}">${img(e.img||'treadmill')}</span><span><span class="nt">Up next</span><b>${stepName(n).replace(/^./,c=>c.toUpperCase())}</b><span class="nd">${stepDetail(n)}${n.sets>1&&n.t==='hold'?` · set ${n.set} of ${n.sets}`:''}</span></span></div>`}
 function restHTML(){const n=P.steps[P.i+1]||{},e=EX[n.id]||{},s=P.steps[P.i],paused=P.mode==='paused';
  return`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><button class="x" data-p="ovw" aria-label="Workout overview">${LIST}</button><div class="prog"><i style="width:${(P.i/((P.steps.length-1)||1)*100).toFixed(1)}%"></i></div><button class="x" data-p="sound" aria-label="Sound settings">${GEAR}</button></div>${liveHTML()}
- <div class="pimg${n.side==='Left'?' flip':''}" style="opacity:.9">${img(e.img)}<span class="set" style="left:12px;right:auto">Up next</span></div>
+ <div class="pimg${n.side==='Left'?' flip':''}">${img(e.img)}<span class="set" style="left:12px;right:auto">Up next</span></div>
  <div class="ph"><div class="area">Rest</div><h2>${stepName(n).replace(/^./,c=>c.toUpperCase())}</h2><p class="note">${stepDetail(n)}</p></div>
  <div class="timer"><span></span>${ringHTML(P.left/s.rest,fs(Math.ceil(P.left)),paused?'paused':'rest',true)}<span></span></div>
  <div class="pctl"><span></span>${paused?'<button class="btn" data-p="resume">Resume</button>':'<button class="btn ghost" data-p="pause">Pause</button>'}<button class="btn ghost sm" data-p="next">Go now</button></div>`}
