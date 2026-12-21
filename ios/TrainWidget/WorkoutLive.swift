@@ -15,7 +15,7 @@ struct WorkoutLiveActivity: Widget {
             let s = ctx.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Ring(s: s, stale: ctx.isStale, size: 52, width: 6)
+                    StepRing(s: s, stale: ctx.isStale, size: 52, width: 6)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -30,11 +30,11 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: s.kind == "rest" ? "pause.circle.fill" : s.kind == "walk" ? "figure.walk" : "figure.strengthtraining.functional")
-                    .foregroundStyle(tint(s))
+                    .foregroundStyle(stepTint(s))
             } compactTrailing: {
-                Clock(s: s, stale: ctx.isStale).monospacedDigit().frame(maxWidth: 48).foregroundStyle(tint(s))
+                Clock(s: s, stale: ctx.isStale).monospacedDigit().frame(maxWidth: 48).foregroundStyle(stepTint(s))
             } minimal: {
-                Ring(s: s, stale: ctx.isStale, size: 20, width: 3)
+                StepRing(s: s, stale: ctx.isStale, size: 20, width: 3)
             }
             .widgetURL(URL(string: "train://resume"))
         }
@@ -43,7 +43,7 @@ struct WorkoutLiveActivity: Widget {
 
 private let restOrange = Color(red: 1, green: 0.55, blue: 0.1)
 
-private func tint(_ s: WorkoutActivityAttributes.ContentState) -> Color {
+private func stepTint(_ s: WorkoutActivityAttributes.ContentState) -> Color {
     s.kind == "rest" ? restOrange : Pal.acc
 }
 
@@ -60,13 +60,13 @@ private struct LockView: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                Ring(s: s, stale: stale, size: 64, width: 7)
+                StepRing(s: s, stale: stale, size: 64, width: 7)
                 if !s.timed, let u = NotifyKit.artURL(s.img), let img = UIImage(contentsOfFile: u.path)?.preparingThumbnail(of: CGSize(width: 96, height: 96)) {
                     Image(uiImage: img).resizable().scaledToFit().frame(width: 44, height: 44)
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(heading(block, s).uppercased()).font(.caption2.weight(.bold)).foregroundStyle(tint(s)).lineLimit(1)
+                Text(heading(block, s).uppercased()).font(.caption2.weight(.bold)).foregroundStyle(stepTint(s)).lineLimit(1)
                 Text(stale && s.kind == "rest" ? "Rest's over" : s.title).font(.head(22)).foregroundStyle(Pal.ink).lineLimit(1)
                 if !s.detail.isEmpty {
                     Text(s.detail).font(.subheadline).foregroundStyle(Pal.soft).lineLimit(1)
@@ -79,7 +79,7 @@ private struct LockView: View {
 }
 
 /// The countdown ring for rests and holds; a plain ring for other steps.
-private struct Ring: View {
+private struct StepRing: View {
     let s: WorkoutActivityAttributes.ContentState
     let stale: Bool
     let size: CGFloat
@@ -87,14 +87,14 @@ private struct Ring: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(tint(s).opacity(0.2), lineWidth: width)
+            Circle().stroke(stepTint(s).opacity(0.2), lineWidth: width)
             if let end = s.endsAt, !stale, s.secs > 0 {
                 ProgressView(timerInterval: end.addingTimeInterval(-s.secs)...end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                     .progressViewStyle(.circular)
-                    .tint(tint(s))
+                    .tint(stepTint(s))
             } else if s.paused, s.secs > 0 {
                 Circle().trim(from: 0, to: max(0, min(1, s.left / s.secs)))
-                    .stroke(tint(s), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                    .stroke(stepTint(s), style: StrokeStyle(lineWidth: width, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
