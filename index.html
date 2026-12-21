@@ -740,7 +740,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797868012';
+const BUILD='1797868085';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -790,6 +790,7 @@ function watchState(){const s=P.steps[P.i]||{},e=EX[s.id]||{},B=BL[P.k],rest=P.m
   else if(s.t==='lift'){const l=lastLift(s.id),v=P.lifts[s.id]||{};o.detail=l?'Last '+l.w+' lb × '+l.r:e.lift;o.lift={w:v.w||l?.w||'',r:v.r||l?.r||'',rir:v.rir??''}}}
  if(P.mode==='hold'||P.mode==='rest')o.endsAt=P.end;if(P.mode==='paused')o.left=Math.ceil(P.left);
  const zm=zoneMax();if(zm)o.zmax=zm;
+ o.img=(rest?EX[nx?.id]?.img:e.img)||B.img||'';
  return o}
 function pushWatch(){if(!NB||!P||P.view)return;try{const o=watchState(),j=JSON.stringify(o);if(j===wLast)return;wLast=j;NAT({t:'wstate',s:o})}catch(e){}}
 function liveHTML(){const L=P&&P.live;if(!L||!L.bpm)return'<div id="live" class="live" hidden></div>';return`<div id="live" class="live${zoneOn()?' z':''}">${liveTxt(L)}</div>`}
@@ -922,7 +923,15 @@ const LDB={doc(path){const[c,id]=path.split('/');return{
  collection(c){return{onSnapshot(f){(subs[c]??=[]).push(f);f(snap(c));return()=>{}}}}};
 window.__exportLog=()=>JSON.stringify(store);
 /* native app: Home Screen widget data, deep links, store changed by the widget */
-function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:PLAN.map(p=>({d:p.d,t:p.t,b:p.b.map(b=>{const k=blockKey(b);return{k,n:BL[k].n,min:blockMin(b),done:doneOn(p.d,k)}})}))})}catch(e){}}
+/* what a notification shows for a block: a line per lift (last weight, where to stop) or the moves */
+function blockLines(k,min){const B=BL[k],nm=id=>EX[id]?.n||id;
+ if(B.k==='lift')return B.ex.map(id=>{const e=EX[id],l=lastLift(id),top=String(e.reps||'').split(/[–-]/).pop();let n=e.n.replace(/^(Dumbbell|Seated supported|Supported|Seated)\s+/i,'');n=n[0].toUpperCase()+n.slice(1);return n+(l&&l.w?' '+l.w+' lb':'')+(top?' · stop at '+top:'')});
+ if(B.k==='holds')return[B.ex.map(nm).join(', ')+(B.eff?' · '+B.eff:'')];
+ if(B.k==='walk')return[min+' min, easy pace'];
+ if(B.k==='rehab')return[B.ex.map(nm).join(', ')];
+ return[]}
+function dayTip(p){if(typeof WEEK==='undefined'||!WEEK.note)return'';const ss=WEEK.note.split(/(?<=\.)\s+/),ks=p.b.map(blockKey),want=ks.includes('lift')?/^Lifts?:/:/^Holds?:/;return(ss.find(x=>want.test(x))||'').replace(/^(Lifts?|Holds?):\s*(.)/,(m,a,c)=>c.toUpperCase())}
+function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:PLAN.map(p=>({d:p.d,t:p.t,wk:(typeof WEEK!=='undefined'?'Week '+WEEK.n+' · ':'')+fmt(p.d,{weekday:'long'}),tip:dayTip(p),b:p.b.map(b=>{const k=blockKey(b),m=blockMin(b);return{k,n:BL[k].n,min:m,done:doneOn(p.d,k),img:BL[k].img||'',x:blockLines(k,m)}})}))})}catch(e){}}
 function cueList(){const out=[];if(!P||P.view)return out;const now=Date.now(),snd=ao('sound'),vc=ao('voice');
  const add=(at,tone,say)=>{if(at>now&&(snd&&tone||vc&&say))out.push({at,tone:snd?tone:null,say:vc?say:null})};
  if(P.mode==='hold'||P.mode==='rest'){let i=P.i,mode=P.mode,end=P.end;

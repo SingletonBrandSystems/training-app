@@ -112,6 +112,7 @@ enum Nudges {
         for offset in 0..<3 {
             guard let date = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
                   let day = data.day(date) else { continue }
+            if NotifyKit.skipped(day.d) { continue }
             for (slot, hm) in set.times {
                 let p = hm.split(separator: ":").compactMap { Int($0) }
                 guard p.count == 2, let fire = cal.date(bySettingHour: p[0], minute: p[1], second: 0, of: date),
@@ -120,11 +121,18 @@ enum Nudges {
                                checkedIn: checkins[day.d] != nil, m: m)
                 guard !ls.isEmpty else { continue }
                 let c = UNMutableNotificationContent()
-                c.title = slot == "am" ? day.t : "Train"
+                let left = offset == 0 ? day.b.filter { !$0.done } : day.b
+                let mins = left.reduce(0) { $0 + $1.minutes }
+                let checkFirst = slot == "am" && !(offset == 0 && checkins[day.d] != nil)
+                c.title = slot == "am" ? "Morning note from your coach" : left.count == day.b.count ? day.t : "\(day.t): \(left.count) to go"
+                c.subtitle = slot == "am" ? "\(day.t) · \(left.count) blocks · about \(mins) min" : ""
                 c.body = ls.joined(separator: " ")
                 c.interruptionLevel = .timeSensitive
                 c.relevanceScore = 0.8
-                c.userInfo = ["open": "train://today"]
+                c.categoryIdentifier = checkFirst ? NotifyKit.checkCategory : NotifyKit.dayCategory
+                c.threadIdentifier = "train.\(day.d)"
+                c.userInfo = ["open": "train://today", "d": day.d, "k": left.first?.k ?? ""]
+                if let a = NotifyKit.attachment(left.first?.img) { c.attachments = [a] }
                 let name = "nudge-\(day.d)-\(slot)-\(UInt(bitPattern: c.body.hashValue) % 100000).caf"
                 if render(ls, m: m, to: soundsDir.appendingPathComponent(name)) {
                     c.sound = UNNotificationSound(named: UNNotificationSoundName(name))

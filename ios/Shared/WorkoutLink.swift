@@ -35,6 +35,7 @@ struct LinkState: Codable, Hashable {
     var min: Double? = nil       // a walk's target minutes
     var zt: Int? = nil           // target heart-rate zone on cardio (1-5), nil or 0 when zone tracking is off
     var zmax: Double? = nil      // max heart rate the zones come from
+    var img: String? = nil       // picture name in img/: the next move during a rest, else the current one
 
     var endDate: Date? { endsAt > 0 ? Date(timeIntervalSince1970: endsAt / 1000) : nil }
     var walkStart: Date? { (walkFrom ?? 0) > 0 ? Date(timeIntervalSince1970: walkFrom! / 1000) : nil }

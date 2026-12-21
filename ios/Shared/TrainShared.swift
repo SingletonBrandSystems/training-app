@@ -58,6 +58,9 @@ struct WBlock: Codable, Hashable {
     var n: String
     var min: Double
     var done: Bool
+    /// Picture name in img/, and short lines for notifications (lift weights, the moves). Older pages send neither.
+    var img: String? = nil
+    var x: [String]? = nil
     var minutes: Int { Int(min.rounded()) }
 }
 
@@ -65,6 +68,9 @@ struct WDay: Codable, Hashable {
     var d: String
     var t: String
     var b: [WBlock]
+    /// "Week 2 · Monday" and a coach tip for the day, when the page sends them.
+    var wk: String? = nil
+    var tip: String? = nil
     var doneCount: Int { b.filter(\.done).count }
     var next: WBlock? { b.first { !$0.done } }
 

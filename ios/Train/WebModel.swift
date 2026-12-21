@@ -65,6 +65,15 @@ final class WebModel: NSObject, ObservableObject {
             scheduleNudges(after: 0)
         }
         Health.shared.onWatch = { [weak self] m in self?.fromWatch(m) }
+        Notify.shared.open = { [weak self] u in self?.open(u) }
+        installArt()
+    }
+
+    /// Copies the exercise drawings where notifications and the Live Activity can reach them.
+    private func installArt() {
+        let bundled = Bundle.main.url(forResource: "web", withExtension: nil)?.appendingPathComponent("img")
+        let dirs = [bundled, Self.webDir.appendingPathComponent("img")].compactMap { $0 }
+        Task.detached(priority: .utility) { NotifyKit.installArt(from: dirs) }
     }
 
     // MARK: Apple Health and the Watch
@@ -167,6 +176,7 @@ final class WebModel: NSObject, ObservableObject {
             if b > have {
                 await Self.fetchImages(in: html)
                 try? data.write(to: index, options: .atomic)
+                installArt()
             }
             if b > loadedBuild { js("window.__trainUpdateReady&&window.__trainUpdateReady()") }
         }
@@ -278,9 +288,11 @@ extension WebModel: WKScriptMessageHandler {
             if let o = body["s"], let d = try? JSONSerialization.data(withJSONObject: o),
                let st = try? JSONDecoder().decode(LinkState.self, from: d) {
                 Health.shared.update(st)
+                Notify.shared.workout(st)
             }
         case "wend":
             Health.shared.workoutEnded(save: body["save"] as? Bool ?? false)
+            Notify.shared.workoutEnded()
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) ?? false
         case "buzz":
