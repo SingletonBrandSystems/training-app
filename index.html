@@ -42,7 +42,7 @@ h1{font-size:clamp(32px,8vw,40px)}
 .blk{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;gap:14px;align-items:center;background:var(--card);border:0;border-radius:20px;padding:10px 14px 10px 10px;text-align:left;width:100%;min-height:96px}
 .blk .th{width:76px;height:76px;border-radius:14px;background:var(--art);overflow:hidden;display:grid;place-items:center}
 .blk .th{position:relative}.blk .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.blk b{display:block;font-size:18px;font-stretch:85%;font-weight:800;line-height:1.15}
+.blk b{color:var(--ink);display:block;font-size:18px;font-stretch:85%;font-weight:800;line-height:1.15}
 .blk span{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 .chk{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center}
 .blk .chk{display:grid;place-items:center;margin:0;padding:0}
@@ -221,6 +221,31 @@ textarea{min-height:80px;resize:vertical}
 .erow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:6px 12px 6px 6px}
 .erow .th{width:56px;height:56px;border-radius:12px;background:var(--art);position:relative;overflow:hidden;display:block}.erow .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .erow b{display:block;font-size:16px;line-height:1.2}
+/* week timeline and guidance */
+.tbs{display:grid;gap:12px}.tb .hrow{font-size:15px}.tb .hrow span{color:var(--soft)}.tb .hrow span b{color:var(--ink)}
+.focus{background:var(--tint);border-radius:14px;margin-top:12px;padding:0 14px}.focus summary{list-style:none;cursor:pointer;min-height:46px;display:flex;align-items:center;gap:8px;font-weight:800;color:var(--acc)}
+.focus summary::-webkit-details-marker{display:none}.focus[open] summary svg{transform:rotate(90deg)}.focus p{margin:0 0 12px;font-size:15px;line-height:1.45}
+.tline{position:relative;margin-top:16px;display:grid;gap:10px}.tline:before{content:'';position:absolute;left:13px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.tl{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;position:relative}
+.tm{width:28px;height:28px;border-radius:50%;background:var(--bg);border:2.5px solid var(--line);margin-top:10px;display:grid;place-items:center;color:#fff}
+.tm.full{background:var(--acc);border-color:var(--acc)}.tm.part{border:0;background:conic-gradient(var(--acc) var(--p),var(--line) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 9.5px);mask:radial-gradient(circle,transparent 9px,#000 9.5px)}
+.tm.now{background:var(--hot);border-color:var(--hot);box-shadow:0 0 0 5px color-mix(in srgb,var(--hot) 22%,transparent)}
+.tc{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;gap:2px}.tc b{font-size:16px}
+.tl.past .tc{background:none;padding:8px 2px}.tc.today{box-shadow:inset 0 0 0 2px var(--hot)}
+.tc .hrow{align-items:center}.open{background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 16px;font-weight:800;text-decoration:none;flex:none}
+.lnk{border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;padding:8px 0 8px 10px;min-height:40px;flex:none}
+.skp{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--hot);font-weight:700}
+.pill.g2{background:#e3f3e6;color:#1f6b2c}.pill.g{background:var(--bg);color:var(--soft)}.pill.ok{background:#e3f3e6;color:#1f6b2c}.pill.y{background:#fff3d6;color:#8a5a00}
+.sgrab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 14px}
+.dpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.dp{border:2px solid transparent;background:var(--card);border-radius:14px;padding:8px 4px;display:grid;justify-items:center;gap:2px;font:inherit;color:var(--ink)}
+.dp small{font-size:12px;font-weight:700;color:var(--soft)}.dp b{font-size:22px;font-weight:900;font-stretch:80%}.dp span{font-size:11px;font-weight:700;color:var(--soft)}
+.dp.w{border-color:var(--hot)}.dp.w small,.dp.w span{color:var(--hot)}.dp.best{border-color:var(--acc)}
+.gwarn{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;background:color-mix(in srgb,var(--hot) 12%,var(--card));color:var(--ink);border-radius:16px;padding:14px;margin-top:14px}
+.gwarn>svg{color:var(--hot)}.gwarn b{color:var(--hot);font-size:16px;display:block}.gwarn p{font-size:14px;line-height:1.45;margin-top:4px}
+.btn.hotx{background:none;color:var(--hot)}
+.aopts{display:grid;gap:8px;margin-top:14px}.ao{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--card);border:2px solid transparent;border-radius:16px;padding:10px 12px;font:inherit;color:var(--ink)}
+.ao.best{border-color:var(--acc)}.ao:disabled{opacity:.6}.ao .ad{display:grid;justify-items:center}.ao .ad small{font-size:12px;color:var(--soft);font-weight:700}.ao .ad b{font-size:22px;font-weight:900;font-stretch:80%}.ao .nd{margin-top:4px}
 /* muscle tags, You tab, move detail */
 .mus{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:8px;color:var(--ink)}
 .mus span{display:flex;align-items:center;gap:6px}.mus i{width:13px;height:13px;border-radius:4px;flex:none;display:inline-block}
@@ -390,7 +415,7 @@ const PLAN=[
 {d:'2026-12-26',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab']},
 {d:'2026-12-27',t:'Longer walk and check-in',b:[['walk',30],'tendon','back','rehab','review']}
 ];
-const WEEKS=[...PAST_WEEKS,{...WEEK,plan:PLAN}];
+const WEEKS=[...PAST_WEEKS,Object.defineProperty({...WEEK},'plan',{get:()=>EP(),enumerable:true})];
 const AREAS=[['knees','Knees'],['shoulders','Shoulders'],['elbows','Elbows'],['back','Low back'],['soleus','Soleus']];
 const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
 
@@ -427,8 +452,17 @@ function holdsMin(b){let s=0;for(const id of b.ex){const n=setsFor(b,id)*(EX[id]
 /* ---------- state ---------- */
 let db=null,log=[],checks={},prefs={},sel=null,loaded=false;
 const today=()=>ymd(new Date());
-const planDay=d=>PLAN.find(p=>p.d===d);
-const defaultDay=()=>{const t=today();if(planDay(t))return t;return t<PLAN[0].d?PLAN[0].d:PLAN[PLAN.length-1].d};
+/* the week as you shaped it: PLAN plus moved days and added blocks (kept on this phone, per week) */
+const ADJK='train.adj';
+function adjAll(){try{return JSON.parse(KV.get(ADJK))||{}}catch(e){return{}}}
+function adj(){const a=adjAll()[WEEK.n]||{};return{sw:a.sw||[],add:a.add||[],ov:a.ov||[]}}
+function adjSave(a){const o=adjAll();o[WEEK.n]=a;KV.set(ADJK,JSON.stringify(o));pushWidget()}
+function EP(){const days=PLAN.map(p=>({...p,b:[...p.b]})),A=adj();
+ for(const[x,y]of A.sw){const a=days.find(p=>p.d===x),b=days.find(p=>p.d===y);if(!a||!b)continue;[a.t,b.t]=[b.t,a.t];[a.b,b.b]=[b.b,a.b];a.mv=y;b.mv=x}
+ for(const x of A.add){const a=days.find(p=>p.d===x.d);if(a&&!a.b.some(b=>blockKey(b)===x.k)){const i=a.b.findIndex(b=>blockKey(b)==='review');i<0?a.b.push(x.k):a.b.splice(i,0,x.k);(a.added??=[]).push(x.k)}}
+ return days}
+const planDay=d=>EP().find(p=>p.d===d);
+const defaultDay=()=>{const t=today();if(planDay(t))return t;return t<EP()[0].d?EP()[0].d:EP()[EP().length-1].d};
 const doneOn=(d,k)=>log.some(r=>r.d===d&&(r.m===k||(k==='tendon'&&(r.m==='full'||r.m==='solo'))));
 
 /* ---------- views ---------- */
@@ -437,10 +471,10 @@ V.today=()=>{
  const d=sel||defaultDay(),p=planDay(d),t=today(),isT=d===t;
  const n=p.b.filter(b=>doneOn(d,blockKey(b))).length,tot=p.b.length,pct=n/tot;
  const ch=checks[d];
- const dayIdx=PLAN.indexOf(p)+1;
- let h=`<div class="top"><div><div class="eyebrow">Week ${WEEK.n} · Day ${dayIdx} of ${PLAN.length}${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
+ const dayIdx=EP().findIndex(x=>x.d===p.d)+1;
+ let h=`<div class="top"><div><div class="eyebrow">Week ${WEEK.n} · Day ${dayIdx} of ${EP().length}${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
  <svg class="ring" viewBox="0 0 56 56" aria-label="${n} of ${tot} done"><circle cx="28" cy="28" r="23" stroke="var(--line)" stroke-width="7" fill="none"/><circle cx="28" cy="28" r="23" stroke="var(--acc)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${(pct*144.5).toFixed(1)} 200" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${n}/${tot}</text></svg></div></div>
- <div class="days" role="group" aria-label="Pick a day" style="--nd:${PLAN.length}">${PLAN.map(x=>{const k=x.b.map(blockKey);return `<button class="day" data-day="${x.d}" aria-pressed="${x.d===d}"><small>${fmt(x.d,{weekday:'short'})}</small><b>${pd(x.d).getDate()}</b><span class="dots">${k.map(b=>`<i class="${doneOn(x.d,b)?'y':''}"></i>`).join('')}</span></button>`}).join('')}</div>`;
+ <div class="days" role="group" aria-label="Pick a day" style="--nd:${EP().length}">${EP().map(x=>{const k=x.b.map(blockKey);return `<button class="day" data-day="${x.d}" aria-pressed="${x.d===d}"><small>${fmt(x.d,{weekday:'short'})}</small><b>${pd(x.d).getDate()}</b><span class="dots">${k.map(b=>`<i class="${doneOn(x.d,b)?'y':''}"></i>`).join('')}</span></button>`}).join('')}</div>`;
  if(!ch&&d<=t){h+=mcOpen?`<h2 class="sec">Morning check</h2>${checkCard(d)}`:`<button class="blk" id="mc-open" style="margin-top:14px;min-height:72px;grid-template-columns:52px minmax(0,1fr) 34px"><span class="th" style="width:52px;height:52px;background:var(--tint);color:var(--acc)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Morning check</b><span>30 seconds · joints and low back</span></span><span class="chk"></span></button>`}
  if(isT)h+=readyHTML();
  h+=figAsk();h+=`<h2 class="sec">${isT?"Today's plan":'Plan'}</h2><div class="blocks">${p.b.map(b=>{const k=blockKey(b),B=BL[k],dn=doneOn(d,k);
@@ -458,9 +492,69 @@ function checkCard(d){const c=draftCheck;return `<div class="card mc" id="mc" da
  <div><span style="font-weight:700;font-size:15px">Low-back tightness right now</span><div class="scale" data-a="backPain" style="margin-top:6px">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${c.backPain===i}">${i}</button>`).join('')}</div></div>
  <button class="btn" id="mc-save">Save morning check</button></div>`}
 
-V.week=()=>{const t=today();return `<div class="top"><div><div class="eyebrow">${WEEK.label}</div><h1>Week ${WEEK.n}</h1></div></div>
- <p class="note">${esc(WEEK.note)}</p>
- <div class="wk" style="margin-top:14px">${PLAN.map(p=>`<button class="wkd" data-day="${p.d}"><h3>${fmt(p.d,{weekday:'long',month:'short',day:'numeric'})} ${p.d===t?'<span class="today-tag">Today</span>':`<span>${esc(p.t)}</span>`}</h3><ul>${p.b.map(b=>{const k=blockKey(b);return `<li class="${doneOn(p.d,k)?'y':''}"><i></i>${BL[k].n}${k==='walk'?` · ${b[1]} min`:''}</li>`}).join('')}</ul></button>`).join('')}</div>`};
+V.week=()=>{const t=today(),E=EP(),W=WEEKS[WEEKS.length-1],st=wkStats(W),A=adj();
+ const di=E.findIndex(p=>p.d===t),liftPlan=E.filter(p=>p.b.some(b=>blockKey(b)==='lift')).length,rehabPlan=E.filter(p=>p.b.some(b=>blockKey(b)==='rehab')).length;
+ const rehabDone=E.filter(p=>doneOn(p.d,'rehab')).length;
+ const bar=(n,v,g,c)=>`<div class="tb"><div class="hrow"><b>${n}</b><span><b>${v}</b> / ${g}${n==='Walking'?' min':''}</span></div><div class="pbar2"><i style="width:${g?Math.min(100,v/g*100):0}%;${c?'background:'+c:''}"></i></div></div>`;
+ const rows=E.map(p=>{const ks=p.b.map(blockKey),dn=ks.filter(k=>doneOn(p.d,k)),min=p.b.reduce((m,b)=>m+blockMin(b),0),names=ks.map(k=>BL[k].s||SHORT[k]||BL[k].n).join(' · ');
+  const tag=/light/i.test(p.t)?'<span class="pill g2">Light</span>':ks.includes('lift')?'<span class="pill">Lift day</span>':ks.includes('review')?'<span class="pill hi">Check-in</span>':'';
+  if(p.d<t){const sk=ks.filter(k=>!doneOn(p.d,k)&&k!=='review'),full=dn.length===ks.length;
+   const mark=full?`<i class="tm full">${SVG('<path d="M5 12.5l4.5 4.5L19 7"/>',14)}</i>`:`<i class="tm part" style="--p:${Math.round(dn.length/ks.length*100)}%"></i>`;
+   return `<div class="tl past">${mark}<div class="tc"><div class="hrow"><span class="note">${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()}</span><span class="note">${dn.length} of ${ks.length}</span></div><b>${esc(p.t)}</b>${sk.map(k=>`<div class="skp"><span>${esc(BL[k].n)} skipped</span>${E.some(q=>q.d>=t&&!q.b.some(b=>blockKey(b)===k))?`<button class="lnk" data-add="${k}" data-from="${p.d}">Make it up</button>`:''}</div>`).join('')}</div></div>`}
+  if(p.d===t)return `<div class="tl"><i class="tm now"></i><div class="tc today"><div class="hrow"><span class="eyebrow" style="color:var(--hot)">TODAY · ${esc(fmt(p.d,{weekday:'short'}).toUpperCase())} ${pd(p.d).getDate()}</span>${tag}</div><div class="hrow"><div><b style="font-size:20px">${esc(p.t)}</b><div class="note">${ks.length} blocks · ${min} min${dn.length?` · ${dn.length} done`:''}</div></div><a class="open" href="#today" data-day="${p.d}">Open</a></div></div></div>`;
+  return `<div class="tl"><i class="tm"></i><div class="tc"><div class="hrow"><span class="note">${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()} · ${min} min</span>${tag}</div><div class="hrow"><div><b>${esc(p.t)}</b>${p.mv?`<span class="note"> · moved</span>`:''}<div class="note">${esc(names)}</div>${p.added?`<div class="note" style="color:var(--acc)">Added: ${esc(p.added.map(k=>BL[k].n).join(', '))}</div>`:''}</div>${ks.includes('review')?'':`<button class="lnk" data-move="${p.d}">Move</button>`}</div></div></div>`}).join('');
+ return `<div class="top"><div><div class="eyebrow">${esc(WEEK.label.toUpperCase())}${di>=0?` · DAY ${di+1} OF ${E.length}`:''}</div><h1>Week ${WEEK.n}</h1><div class="note" style="font-size:15px;margin-top:4px">${esc(WEEK.tag.replace(/^./,c=>c.toUpperCase()))}.</div></div></div>
+ <div class="card tbs">${bar('Walking',st.walk,st.walkGoal)}${bar('Strength days',st.liftDays,liftPlan)}${bar('Foot rehab days',rehabDone,rehabPlan,'#1f6b2c')}</div>
+ <details class="focus"><summary>${SVG('<path d="M9 5l7 7-7 7"/>',14)} This week's focus</summary><p>${esc(WEEK.note)}</p></details>
+ <div class="tline">${rows}</div>
+ ${A.ov.length?`<p class="note" style="margin-top:10px">${A.ov.length} change${A.ov.length>1?'s':''} made against advice this week. They come up at the Sunday check-in.</p>`:''}
+ <p class="note" style="text-align:center;margin-top:14px">Sunday's check-in closes the week and saves it to History.</p>`};
+const SHORT={walk:'Walk',tendon:'Tendon holds',primer:'Primer',back:'Back and hips',lift:'3 lifts',rehab:'Rehab',review:'Check-in'};
+
+/* ---------- guidance: warns and explains, never blocks ---------- */
+const H24=(a,b)=>Math.round(Math.abs(pd(a)-pd(b))/36e5);
+function liftDates(E,except){const s=new Set(log.filter(r=>r.m==='lift').map(r=>r.d));for(const p of E)if(p.d!==except&&p.b.some(b=>blockKey(b)==='lift'))s.add(p.d);return[...s].sort()}
+function gapInfo(E,d,except){const ds=liftDates(E,except).filter(x=>x!==d);let prev=null,next=null;for(const x of ds){if(x<d)prev=x;if(x>d&&!next)next=x}
+ const gp=prev?H24(prev,d):null,gn=next?H24(d,next):null;return{prev,next,gp,gn,min:Math.min(gp??999,gn??999)}}
+function moveOptions(from){const E=EP(),t=today(),src=E.find(p=>p.d===from),lift=src.b.some(b=>blockKey(b)==='lift');
+ return E.filter(p=>p.d>=t&&p.d!==from&&!p.b.some(b=>blockKey(b)==='review')&&!(lift&&p.b.some(b=>blockKey(b)==='lift'))&&!p.b.some(b=>doneOn(p.d,blockKey(b)))).map(p=>{
+  const o={d:p.d,warn:null,tag:'',why:''};
+  if(lift){const g=gapInfo(E,p.d,from);o.gap=g.min<999?g.min:null;
+   if(g.min<48){const other=g.gp!=null&&g.gp<48?g.prev:g.next;o.warn={title:`${fmt(p.d,{weekday:'long'})} is only ${g.min} hours ${other<p.d?'after':'before'} ${fmt(other,{weekday:'long'})}'s lifts`,body:'Muscles and tendons need 48 to 72 hours between strength days. Your back and hamstrings have reacted the day after lifting before, so recovery time matters.'};o.tag=g.min+' h'}
+   else if(o.gap!=null)o.tag=g.min+' h'}
+  if(/light/i.test(p.t)&&!o.warn)o.why='You planned this day to be light.';
+  return o})}
+function addOptions(k){const E=EP(),t=today();return E.filter(p=>p.d>=t).map(p=>{const ks=p.b.map(blockKey),min=p.b.reduce((m,b)=>m+blockMin(b),0)+blockMin(k);
+  if(ks.includes(k))return{d:p.d,tag:'Already has it',cls:'g',why:`${fmt(p.d,{weekday:'long'})} already has ${BL[k].n.toLowerCase()}. Doubling it adds little.`,off:1};
+  if(ks.includes('review'))return{d:p.d,tag:'Check-in day',cls:'g',why:'Keep Sunday for the walk and the check-in.',off:1};
+  if(k!=='walk'&&k!=='rehab'&&ks.includes('lift'))return{d:p.d,tag:'Not advised',cls:'hi',why:'Lift day. Tired hips and core before lifting raise back strain.',warn:{title:`Adding ${BL[k].n.toLowerCase()} to a lift day`,body:'Fatigued trunk muscles before lifting raise the strain on your back. A recovery day is the better fit.'}};
+  if(/light/i.test(p.t))return{d:p.d,tag:'Light day',cls:'y',why:`You planned this to be light. It fits, but breaks that. Day becomes ${min} min.`};
+  return{d:p.d,tag:'Fits',cls:'',why:`Recovery day. Day becomes ${min} min.`}}).map((o,i,a)=>{if(o.tag==='Fits'&&!a.some(x=>x.tag==='Best fit')){o.tag='Best fit';o.cls='ok'}return o})}
+let SH=null;
+function sheet(html){const el=$('#set');el.innerHTML=`<div class="sheetc" data-guide>${html}</div>`;el.classList.add('on')}
+function closeSheet(){SH=null;$('#set').classList.remove('on')}
+function openMoveDay(from){const E=EP(),src=E.find(p=>p.d===from),opts=moveOptions(from);SH={t:'move',from,opts};
+ const best=opts.filter(o=>!o.warn).sort((a,b)=>(b.gap??0)-(a.gap??0))[0];
+ sheet(`<div class="sgrab"></div><div class="note">Move ${esc(src.t)} · now ${esc(fmt(from,{weekday:'short'}))} ${pd(from).getDate()}</div><h2 style="font-size:26px;margin-top:2px">Pick a new day</h2>
+ ${opts.length?`<div class="dpick">${opts.map(o=>`<button class="dp${o.warn?' w':''}${best&&o.d===best.d?' best':''}" data-pick="${o.d}"><small>${esc(fmt(o.d,{weekday:'short'}))}</small><b>${pd(o.d).getDate()}</b>${o.tag?`<span>${esc(o.tag)}</span>`:''}</button>`).join('')}</div>`:'<p class="note" style="margin-top:12px">No open day left this week.</p>'}
+ <div id="gw"></div><button class="btn ghost" data-sh="close" style="margin-top:14px">Keep ${esc(fmt(from,{weekday:'long'}))}</button>`)}
+function pickMove(d){const o=SH.opts.find(x=>x.d===d);if(!o)return;
+ if(!o.warn){doMove(SH.from,d);return}
+ const best=SH.opts.filter(x=>!x.warn).sort((a,b)=>(b.gap??0)-(a.gap??0))[0];
+ $('#gw').innerHTML=`<div class="gwarn">${SVG('<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',22)}<div><b>${esc(o.warn.title)}</b><p>${esc(o.warn.body)}${best?` ${esc(fmt(best.d,{weekday:'long'}))} keeps ${best.gap} hours.`:''}</p></div></div>
+ ${best?`<button class="btn" data-pick="${best.d}" style="margin-top:12px">Move to ${esc(fmt(best.d,{weekday:'long'}))}${best.gap?` (${best.gap} h)`:''}</button>`:''}
+ <button class="btn ghost hotx" data-force="${d}" style="margin-top:8px">Move to ${esc(fmt(d,{weekday:'long'}))} anyway</button>`}
+function doMove(from,to,force){const A=adj(),E=EP();A.sw.push([from,to]);if(force)A.ov.push({d:today(),what:`Moved ${E.find(p=>p.d===from).t} to ${fmt(to,{weekday:'long'})}`,why:SH.opts.find(x=>x.d===to)?.warn?.title||''});adjSave(A);closeSheet();render();toast(`Moved to ${fmt(to,{weekday:'long'})}`)}
+function openAdd(k,from){const opts=addOptions(k);SH={t:'add',k,from,opts};
+ sheet(`<div class="sgrab"></div><div class="note">Skipped ${esc(fmt(from,{weekday:'short'}))} ${pd(from).getDate()} · ${blockMin(k)} min</div><h2 style="font-size:26px;margin-top:2px">Make up ${esc(BL[k].n.toLowerCase())}</h2>
+ <div class="aopts">${opts.map(o=>`<button class="ao${o.cls==='ok'?' best':''}" data-addto="${o.d}"${o.off?' disabled':''}><span class="ad"><small>${esc(fmt(o.d,{weekday:'short'}))}</small><b>${pd(o.d).getDate()}</b></span><span><span class="pill ${o.cls}">${esc(o.tag)}</span><span class="nd">${esc(o.why)}</span></span></button>`).join('')}</div>
+ <div id="gw"></div><button class="btn ghost" data-sh="close" style="margin-top:12px">Let it go this week</button>`)}
+function pickAdd(d,force){const o=SH.opts.find(x=>x.d===d);if(!o||o.off)return;
+ if(o.warn&&!force){$('#gw').innerHTML=`<div class="gwarn">${SVG('<path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',22)}<div><b>${esc(o.warn.title)}</b><p>${esc(o.warn.body)}</p></div></div><button class="btn ghost hotx" data-addforce="${d}" style="margin-top:8px">Add to ${esc(fmt(d,{weekday:'long'}))} anyway</button>`;return}
+ const A=adj();A.add.push({d,k:SH.k,from:SH.from});if(force)A.ov.push({d:today(),what:`Added ${BL[SH.k].n} to ${fmt(d,{weekday:'long'})}`,why:o.warn.title});adjSave(A);closeSheet();render();toast(`Added to ${fmt(d,{weekday:'long'})}`)}
+$('#set').addEventListener('click',e=>{if(!SH)return;const b=e.target.closest('[data-pick],[data-force],[data-addto],[data-addforce],[data-sh]');if(!b){if(e.target.id==='set')closeSheet();return}e.stopImmediatePropagation();
+ if(b.dataset.sh==='close')return closeSheet();if(b.dataset.pick)return pickMove(b.dataset.pick);if(b.dataset.force)return doMove(SH.from,b.dataset.force,true);
+ if(b.dataset.addto)return pickAdd(b.dataset.addto);if(b.dataset.addforce)return pickAdd(b.dataset.addforce,true)},true);
 
 /* ---------- history ---------- */
 const wkRange=W=>[W.plan[0].d,W.plan[W.plan.length-1].d];
@@ -558,7 +652,7 @@ V.ex=x=>{const E=EX[x];if(!E||!LIFTS.includes(x))return V.history();const H=lift
   ${real.map(r=>`<circle cx="${r.x}" cy="${r.y}" r="6" class="pt"><title>Week ${r.p.n}: ${r.p.w} lb × ${r.p.r}</title></circle>`).join('')}
   ${lastR?`<text x="${lastR.x+8}" y="${lastR.y-10}" class="lb">${lastR.p.w} × ${lastR.p.r}</text>`:''}</svg>
   <div class="lg"><span><i class="d"></i>Logged, best set each week</span><span><i class="dl"></i>Next target</span></div>`}
- const planned=PLAN.filter(p=>p.d>=today()&&p.b.some(b=>blockKey(b)==='lift')&&!doneOn(p.d,'lift')).map(p=>`<div class="sr"><b>${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()}</b><span class="note">Planned · stop at ${tg?tg.r:topReps(x)}</span><span class="tg">${tg?`${tg.w} × ${tg.r}`:''}</span></div>`).join('');
+ const planned=EP().filter(p=>p.d>=today()&&p.b.some(b=>blockKey(b)==='lift')&&!doneOn(p.d,'lift')).map(p=>`<div class="sr"><b>${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()}</b><span class="note">Planned · stop at ${tg?tg.r:topReps(x)}</span><span class="tg">${tg?`${tg.w} × ${tg.r}`:''}</span></div>`).join('');
  const rows=H.slice().reverse().map(h=>`<button class="sr" data-ent="${esc(h.id)}"><b>${esc(fmt(h.d,{weekday:'short'}))} ${pd(h.d).getDate()}</b><span class="note">${h.sets.map(s=>s.rir!=null?`${s.rir} in tank`:'').filter(Boolean).join(', ')}${h.p!==''&&h.p!=null?` · pain ${esc(h.p)}`:''}${h.n?` · ${esc(h.n)}`:''}</span><span>${h.sets.map(s=>`${s.w} × ${s.r}`).join(', ')}</span></button>`).join('');
  return `<div class="hnav"><a href="#history">‹ History</a></div>
  <div class="exh"><div class="im">${img(E.img)}</div><div><div class="eyebrow">${esc(E.a)}</div><h1>${esc(E.n)}</h1></div></div>
@@ -610,6 +704,8 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 /* ---------- events in main view ---------- */
 let rmArm=null;
 $('#view').addEventListener('click',e=>{
+ const mvd=e.target.closest('[data-move]');if(mvd){openMoveDay(mvd.dataset.move);return}
+ const adb=e.target.closest('[data-add]');if(adb){openAdd(adb.dataset.add,adb.dataset.from);return}
  const th=e.target.closest('[data-th]');if(th){KV.set('train.theme',th.dataset.th);applyTheme();render();return}
  const fg=e.target.closest('[data-fig]');if(fg){KV.set('train.fig',fg.dataset.fig);if(fg.dataset.fig!=='auto'&&!KV.get('train.sex'))KV.set('train.sex',fg.dataset.fig);render();return}
  const sx=e.target.closest('[data-sex]');if(sx){KV.set('train.sex',sx.dataset.sex);if(!KV.get('train.fig'))KV.set('train.fig','auto');render();toast('Pictures updated');return}
@@ -691,7 +787,7 @@ function openMove(id){const e=EX[id];stopTick();P={view:id};$('#pl').classList.a
 function moveExtra(id){let h='';if(LIFTS.includes(id)){const H=liftHist(id),tg=liftTarget(id),last=H[H.length-1],b=last&&last.sets.reduce((m,s)=>better(s,m)?s:m,null);
   h+=`<div class="mtg"><div><span class="note">Your best</span><b>${b?`${b.w} lb × ${b.r}`:'–'}</b></div><div><span class="note">Next target</span><b class="tg">${tg?`${tg.w} lb × ${tg.r}`:'–'}</b></div></div>`}
  const bks=Object.keys(BL).filter(k=>(BL[k].ex||[]).includes(id)),t=today();
- const days=PLAN.filter(p=>p.d>=t&&p.b.some(b=>bks.includes(blockKey(b)))).map(p=>fmt(p.d,{weekday:'short'})+' '+pd(p.d).getDate());
+ const days=EP().filter(p=>p.d>=t&&p.b.some(b=>bks.includes(blockKey(b)))).map(p=>fmt(p.d,{weekday:'short'})+' '+pd(p.d).getDate());
  if(days.length)h+=`<div class="mplan">${SVG('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',18)}<span>In your plan ${esc(days.length>1?days.slice(0,-1).join(', ')+' and '+days[days.length-1]:days[0])}</span></div>`;
  return h}
 const X='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -808,7 +904,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797905605';
+const BUILD='1797905632';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -999,7 +1095,7 @@ function blockLines(k,min){const B=BL[k],nm=id=>EX[id]?.n||id;
  if(B.k==='rehab')return[B.ex.map(nm).join(', ')];
  return[]}
 function dayTip(p){if(typeof WEEK==='undefined'||!WEEK.note)return'';const ss=WEEK.note.split(/(?<=\.)\s+/),ks=p.b.map(blockKey),want=ks.includes('lift')?/^Lifts?:/:/^Holds?:/;return(ss.find(x=>want.test(x))||'').replace(/^(Lifts?|Holds?):\s*(.)/,(m,a,c)=>c.toUpperCase())}
-function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:PLAN.map(p=>({d:p.d,t:p.t,wk:(typeof WEEK!=='undefined'?'Week '+WEEK.n+' · ':'')+fmt(p.d,{weekday:'long'}),tip:dayTip(p),b:p.b.map(b=>{const k=blockKey(b),m=blockMin(b);return{k,n:BL[k].n,min:m,done:doneOn(p.d,k),img:BL[k].img||'',x:blockLines(k,m)}})}))})}catch(e){}}
+function pushWidget(){if(!NB)return;try{NAT({t:'widget',days:EP().map(p=>({d:p.d,t:p.t,wk:(typeof WEEK!=='undefined'?'Week '+WEEK.n+' · ':'')+fmt(p.d,{weekday:'long'}),tip:dayTip(p),b:p.b.map(b=>{const k=blockKey(b),m=blockMin(b);return{k,n:BL[k].n,min:m,done:doneOn(p.d,k),img:BL[k].img||'',x:blockLines(k,m)}})}))})}catch(e){}}
 function cueList(){const out=[];if(!P||P.view)return out;const now=Date.now(),snd=ao('sound'),vc=ao('voice');
  const add=(at,tone,say)=>{if(at>now&&(snd&&tone||vc&&say))out.push({at,tone:snd?tone:null,say:vc?say:null})};
  if(P.mode==='hold'||P.mode==='rest'){let i=P.i,mode=P.mode,end=P.end;
