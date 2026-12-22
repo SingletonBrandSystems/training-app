@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.singletonbrandsystems
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -12,8 +13,8 @@ settings:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
     APP_GROUP: group.com.singletonbrandsystems.train
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.3"
+    CURRENT_PROJECT_VERSION: "4"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 targets:
   Train:
@@ -38,9 +39,13 @@ targets:
           UIColorName: Bg
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
         UIStatusBarStyle: UIStatusBarStyleDefault
         UIBackgroundModes:
           - audio
+        NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: Train reads your sleep, resting heart rate, HRV, steps and weight to show how ready you are to train, and your workouts to avoid duplicates.
+        NSHealthUpdateUsageDescription: Train saves each workout you finish to Apple Health, so it counts in Fitness.
         CFBundleURLTypes:
           - CFBundleURLName: com.singletonbrandsystems.train
             CFBundleURLSchemes: [train]
@@ -48,11 +53,15 @@ targets:
       path: Train/Train.entitlements
       properties:
         com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
           - group.com.singletonbrandsystems.train
     scheme: {}
     dependencies:
       - target: TrainWidget
+      - target: TrainNotify
+      - target: TrainWatch
     postCompileScripts:
       - name: Bundle web app
         basedOnDependencyAnalysis: false
@@ -88,3 +97,65 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.singletonbrandsystems.train
+  TrainNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - TrainNotify
+      - Shared/TrainShared.swift
+      - Shared/NotifyKit.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.singletonbrandsystems.train.notify
+    info:
+      path: TrainNotify/Info.plist
+      properties:
+        CFBundleDisplayName: Train
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        TrainAppGroup: $(APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationViewController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory:
+              - train.day
+              - train.check
+            UNNotificationExtensionInitialContentSizeRatio: 1.1
+            UNNotificationExtensionDefaultContentHidden: true
+            UNNotificationExtensionUserInteractionEnabled: true
+    entitlements:
+      path: TrainNotify/TrainNotify.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.singletonbrandsystems.train
+  TrainWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - TrainWatch
+      - Shared/WorkoutLink.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.singletonbrandsystems.train.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+    info:
+      path: TrainWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Train
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.singletonbrandsystems.train
+        WKBackgroundModes:
+          - workout-processing
+        NSHealthShareUsageDescription: Train shows your heart rate during workouts.
+        NSHealthUpdateUsageDescription: Train saves your workouts, heart rate and energy to Apple Health.
+    entitlements:
+      path: TrainWatch/TrainWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []

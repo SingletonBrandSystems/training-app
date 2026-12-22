@@ -10,6 +10,8 @@ struct TrainApp: App {
         // Voice and tones play even with the silent switch on, and mix with music or podcasts.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        // Before launch finishes, so a tap on a notification that started the app isn't missed.
+        Notify.shared.setUp()
     }
 
     var body: some Scene {
