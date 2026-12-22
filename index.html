@@ -229,8 +229,18 @@ textarea{min-height:80px;resize:vertical}
 .tc{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;gap:2px}.tc b{font-size:16px}
 .tl.past .tc{background:none;padding:8px 2px}.tc.today{box-shadow:inset 0 0 0 2px var(--hot)}
 .tc .hrow{align-items:center}.open{background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 16px;font-weight:800;text-decoration:none;flex:none}
+a.lnk{text-decoration:none;display:inline-flex;align-items:center}
 .lnk{border:0;background:none;color:var(--acc);font-weight:800;font-size:15px;padding:8px 0 8px 10px;min-height:40px;flex:none}
 .skp{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--hot);font-weight:700}
+.cist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.cist i{height:5px;border-radius:3px;background:var(--line)}.cist i.on{background:var(--acc)}
+.ovr{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--line)}.ovr:first-of-type{border-top:0}
+.ln{padding:8px 0;border-top:1px solid var(--line);font-size:15px}.ln:first-child{border-top:0}
+.chg{display:grid;gap:12px}.chg>div{display:grid;gap:2px;padding-left:12px;border-left:3px solid var(--acc)}.chg p{font-size:14px;line-height:1.45}
+.cday{padding:9px 0;border-top:1px solid var(--line);font-size:15px}.cday:first-child{border-top:0}
+.cidays .day[aria-pressed=false]{opacity:.45}.cidays .day[aria-pressed=true]{background:var(--ink);color:var(--card)}.cidays .day[aria-pressed=true] small{color:inherit}
+.ao.fl{grid-template-columns:44px minmax(0,1fr)}.ao.fl .ad{color:var(--acc)}
+.nextwk{display:block;margin-top:14px;border:2px solid var(--acc);color:var(--ink);text-decoration:none}
+.easec{margin-top:14px}.easec.on{border-left:4px solid var(--acc)}
 .pill.g2{background:#e3f3e6;color:#1f6b2c}.pill.g{background:var(--bg);color:var(--soft)}.pill.ok{background:#e3f3e6;color:#1f6b2c}.pill.y{background:#fff3d6;color:#8a5a00}
 .sgrab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 14px}
 .dpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -411,7 +421,12 @@ const PLAN=[
 {d:'2026-12-26',t:'Strength day 2',b:['primer','lift','tendon',['walk',20],'rehab']},
 {d:'2026-12-27',t:'Longer walk and check-in',b:[['walk',30],'tendon','back','rehab','review']}
 ];
-const WEEKS=[...PAST_WEEKS,Object.defineProperty({...WEEK},'plan',{get:()=>EP(),enumerable:true})];
+/* weeks built by the in-app Sunday check-in live on this phone (train.weeks); the repo WEEK/PLAN stay the base */
+let WEEKS=[],CW=WEEK,NEXT=null;
+const LWK='train.weeks';
+function localWeeks(){try{return(JSON.parse(KV.get(LWK))||[]).filter(w=>w&&w.n>WEEK.n&&w.plan&&w.plan.length).sort((a,b)=>a.n-b.n)}catch(e){return[]}}
+function refreshWeeks(){const t=today(),all=[{...WEEK,plan:PLAN},...localWeeks()];let ci=0;all.forEach((w,i)=>{if(w.plan[0].d<=t)ci=i});CW=all[ci];NEXT=all[ci+1]||null;
+ WEEKS=[...PAST_WEEKS,...all.slice(0,ci).map(w=>({...w,plan:applyAdj(w.plan,w.n)})),Object.defineProperty({...CW},'plan',{get:()=>EP(),enumerable:true})]}
 const AREAS=[['knees','Knees'],['shoulders','Shoulders'],['elbows','Elbows'],['back','Low back'],['soleus','Soleus']];
 const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
 
@@ -450,11 +465,13 @@ const today=()=>ymd(new Date());
 /* the week as you shaped it: PLAN plus moved days and added blocks (kept on this phone, per week) */
 const ADJK='train.adj';
 function adjAll(){try{return JSON.parse(KV.get(ADJK))||{}}catch(e){return{}}}
-function adj(){const a=adjAll()[WEEK.n]||{};return{sw:a.sw||[],add:a.add||[],ov:a.ov||[]}}
-function adjSave(a){const o=adjAll();o[WEEK.n]=a;KV.set(ADJK,JSON.stringify(o));pushWidget()}
-function EP(){const days=PLAN.map(p=>({...p,b:[...p.b]})),A=adj();
+function adj(n=CW.n){const a=adjAll()[n]||{};return{sw:a.sw||[],add:a.add||[],ov:a.ov||[],ez:a.ez||[],keep:a.keep||[]}}
+function adjSave(a,n=CW.n){const o=adjAll();o[n]=a;KV.set(ADJK,JSON.stringify(o));pushWidget()}
+function EP(){return applyAdj(CW.plan,CW.n)}
+function applyAdj(plan,n,noEz){const days=plan.map(p=>({...p,b:[...p.b]})),A=adj(n);if(noEz)A.ez=[];
  for(const[x,y]of A.sw){const a=days.find(p=>p.d===x),b=days.find(p=>p.d===y);if(!a||!b)continue;[a.t,b.t]=[b.t,a.t];[a.b,b.b]=[b.b,a.b];a.mv=y;b.mv=x}
  for(const x of A.add){const a=days.find(p=>p.d===x.d);if(a&&!a.b.some(b=>blockKey(b)===x.k)){const i=a.b.findIndex(b=>blockKey(b)==='review');i<0?a.b.push(x.k):a.b.splice(i,0,x.k);(a.added??=[]).push(x.k)}}
+ for(const d of A.ez){const p=days.find(x=>x.d===d);if(!p)continue;const hadLift=p.b.some(b=>blockKey(b)==='lift');p.b=p.b.filter(b=>{const k=blockKey(b);return doneOn(p.d,k)||!(k==='lift'||k==='back'||(k==='primer'&&hadLift))}).map(b=>blockKey(b)==='walk'&&b[1]>20&&!doneOn(p.d,'walk')?['walk',20]:b);p.eased=1}
  return days}
 const planDay=d=>EP().find(p=>p.d===d);
 const defaultDay=()=>{const t=today();if(planDay(t))return t;return t<EP()[0].d?EP()[0].d:EP()[EP().length-1].d};
@@ -467,23 +484,22 @@ V.today=()=>{
  const n=p.b.filter(b=>doneOn(d,blockKey(b))).length,tot=p.b.length,pct=n/tot;
  const ch=checks[d];
  const dayIdx=EP().findIndex(x=>x.d===p.d)+1;
- let h=`<div class="top"><div><div class="eyebrow">Week ${WEEK.n} · Day ${dayIdx} of ${EP().length}${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
+ let h=`<div class="top"><div><div class="eyebrow">Week ${CW.n} · Day ${dayIdx} of ${EP().length}${isT?' · Today':''}</div><h1>${fmt(d,{weekday:'long'})}<br>${esc(p.t)}</h1></div><div style="display:flex;gap:8px;align-items:center"><button class="x" id="gear" aria-label="Sound settings">${GEAR}</button>
  <svg class="ring" viewBox="0 0 56 56" aria-label="${n} of ${tot} done"><circle cx="28" cy="28" r="23" stroke="var(--line)" stroke-width="7" fill="none"/><circle cx="28" cy="28" r="23" stroke="var(--acc)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${(pct*144.5).toFixed(1)} 200" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${n}/${tot}</text></svg></div></div>
  <div class="days" role="group" aria-label="Pick a day" style="--nd:${EP().length}">${EP().map(x=>{const k=x.b.map(blockKey);return `<button class="day" data-day="${x.d}" aria-pressed="${x.d===d}"><small>${fmt(x.d,{weekday:'short'})}</small><b>${pd(x.d).getDate()}</b><span class="dots">${k.map(b=>`<i class="${doneOn(x.d,b)?'y':''}"></i>`).join('')}</span></button>`}).join('')}</div>`;
- if(!ch&&d<=t){h+=mcOpen?`<h2 class="sec">Morning check</h2>${checkCard(d)}`:`<button class="blk" id="mc-open" style="margin-top:14px;min-height:72px;grid-template-columns:52px minmax(0,1fr) 34px"><span class="th" style="width:52px;height:52px;background:var(--tint);color:var(--acc)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Morning check</b><span>30 seconds · joints and low back</span></span><span class="chk"></span></button>`}
- h+=figAsk();h+=`<h2 class="sec">${isT?"Today's plan":'Plan'}</h2><div class="blocks">${p.b.map(b=>{const k=blockKey(b),B=BL[k],dn=doneOn(d,k);
+ if(!ch&&d<=t){h+=mcOpen?`<h2 class="sec">Morning check</h2>${checkCard(d)}`:`<button class="blk" id="mc-open" style="margin-top:14px;min-height:72px;grid-template-columns:52px minmax(0,1fr) 34px"><span class="th" style="width:52px;height:52px;background:var(--tint);color:var(--acc)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span><b>Morning check</b><span>10 seconds · low back</span></span><span class="chk"></span></button>`}
+ h+=easeCard(d);h+=figAsk();h+=`<h2 class="sec">${isT?"Today's plan":'Plan'}</h2><div class="blocks">${p.b.map(b=>{const k=blockKey(b),B=BL[k],dn=doneOn(d,k);
   const pr=progOf(d,k).filter(x=>typeof x==='string'&&!/^[xL]\|/.test(x)),pn=pr.length?`${pr.length} ${pr.length===1?'step':'steps'} done · `:'';
-  const sub=pn+(k==='walk'?`${b[1]} min · easy pace you can talk at`:B.k==='holds'?`${blockMin(b)} min · ${B.sets===1?'1 hold each':'2–3 holds each'} · ${B.eff}`:k==='lift'?`${B.min} min · 1 set each, 4–5 reps in reserve`:k==='rehab'?`${B.min} min · ankle, soleus stretch, toes`:`${B.min} min · how the week went`);
+  const sub=pn+(k==='walk'?`${b[1]} min · easy pace you can talk at`:B.k==='holds'?`${blockMin(b)} min · ${B.sets===1?'1 hold each':'2–3 holds each'} · ${B.eff}`:k==='lift'?`${B.min} min · 1 set each, 4–5 reps in reserve`:k==='rehab'?`${B.min} min · ankle, soleus stretch, toes`:`${B.min} min · score the week, build the next`);
   return `<button class="blk${dn?' done':''}" data-blk="${k}" data-min="${blockMin(b)}"><span class="th">${img(B.img)}</span><span><b>${B.n}</b><span>${sub}</span></span><span class="chk" data-tog="${k}" role="checkbox" aria-checked="${dn}" aria-label="Mark ${B.n} done">${dn?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span></button>`}).join('')}</div>
  <h2 class="sec">Ground rules</h2><div class="card"><div class="chips"><span class="chip">Pain 3/10 or less</span><span class="chip">Breathe, no max bracing</span><span class="chip">Check how you feel next morning</span><span class="chip hot">No hip hinges or back extensions yet</span></div>
  <p class="note" style="margin-top:10px">Treadmill: keep incline at 0–4% this week. Steep incline loads the soleus, so build up to it later.</p></div>`;
- if(ch&&d<=t)h+=`<p class="note" style="margin-top:14px">Morning check saved: low back ${esc(ch.backPain)}/10${AREAS.filter(([k])=>ch[k]==='worse').length?', worse: '+AREAS.filter(([k])=>ch[k]==='worse').map(a=>a[1].toLowerCase()).join(', '):''}.</p>`;
+ if(ch&&d<=t)h+=`<p class="note" style="margin-top:14px">Morning check saved: low back ${esc(ch.backPain)}/10.</p>`;
  
  return h};
 let draftCheck={},mcOpen=false;
-function checkCard(d){const c=draftCheck;return `<div class="card mc" id="mc" data-d="${d}"><p class="note">Compared with yesterday, how do these feel?</p>
- ${AREAS.map(([k,l])=>`<div class="mrow"><span>${l}</span><div class="seg" data-a="${k}">${['better','same','worse'].map(v=>`<button data-v="${v}" aria-pressed="${c[k]===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></div>`).join('')}
- <div><span style="font-weight:700;font-size:15px">Low-back tightness right now</span><div class="scale" data-a="backPain" style="margin-top:6px">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${c.backPain===i}">${i}</button>`).join('')}</div></div>
+function checkCard(d){const c=draftCheck;return `<div class="card mc" id="mc" data-d="${d}"><p class="note">Joints come up once a week, at the Sunday check-in. Mornings are just your back.</p>
+ <div><span style="font-weight:700;font-size:15px">Low-back tightness right now, 0 to 10</span><div class="scale" data-a="backPain" style="margin-top:6px">${Array.from({length:11},(_,i)=>`<button data-v="${i}" class="${i>3?'hi':''}" aria-pressed="${c.backPain===i}">${i}</button>`).join('')}</div></div>
  <button class="btn" id="mc-save">Save morning check</button></div>`}
 
 V.week=()=>{const t=today(),E=EP(),W=WEEKS[WEEKS.length-1],st=wkStats(W),A=adj();
@@ -495,14 +511,15 @@ V.week=()=>{const t=today(),E=EP(),W=WEEKS[WEEKS.length-1],st=wkStats(W),A=adj()
   if(p.d<t){const sk=ks.filter(k=>!doneOn(p.d,k)&&k!=='review'),full=dn.length===ks.length;
    const mark=full?`<i class="tm full">${SVG('<path d="M5 12.5l4.5 4.5L19 7"/>',14)}</i>`:`<i class="tm part" style="--p:${Math.round(dn.length/ks.length*100)}%"></i>`;
    return `<div class="tl past">${mark}<div class="tc"><div class="hrow"><span class="note">${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()}</span><span class="note">${dn.length} of ${ks.length}</span></div><b>${esc(p.t)}</b>${sk.map(k=>`<div class="skp"><span>${esc(BL[k].n)} skipped</span>${E.some(q=>q.d>=t&&!q.b.some(b=>blockKey(b)===k))?`<button class="lnk" data-add="${k}" data-from="${p.d}">Make it up</button>`:''}</div>`).join('')}</div></div>`}
-  if(p.d===t)return `<div class="tl"><i class="tm now"></i><div class="tc today"><div class="hrow"><span class="eyebrow" style="color:var(--hot)">TODAY · ${esc(fmt(p.d,{weekday:'short'}).toUpperCase())} ${pd(p.d).getDate()}</span>${tag}</div><div class="hrow"><div><b style="font-size:20px">${esc(p.t)}</b><div class="note">${ks.length} blocks · ${min} min${dn.length?` · ${dn.length} done`:''}</div></div><a class="open" href="#today" data-day="${p.d}">Open</a></div></div></div>`;
-  return `<div class="tl"><i class="tm"></i><div class="tc"><div class="hrow"><span class="note">${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()} · ${min} min</span>${tag}</div><div class="hrow"><div><b>${esc(p.t)}</b>${p.mv?`<span class="note"> · moved</span>`:''}<div class="note">${esc(names)}</div>${p.added?`<div class="note" style="color:var(--acc)">Added: ${esc(p.added.map(k=>BL[k].n).join(', '))}</div>`:''}</div>${ks.includes('review')?'':`<button class="lnk" data-move="${p.d}">Move</button>`}</div></div></div>`}).join('');
- return `<div class="top"><div><div class="eyebrow">${esc(WEEK.label.toUpperCase())}${di>=0?` · DAY ${di+1} OF ${E.length}`:''}</div><h1>Week ${WEEK.n}</h1><div class="note" style="font-size:15px;margin-top:4px">${esc(WEEK.tag.replace(/^./,c=>c.toUpperCase()))}.</div></div></div>
+  if(p.d===t)return `<div class="tl"><i class="tm now"></i><div class="tc today"><div class="hrow"><span class="eyebrow" style="color:var(--hot)">TODAY · ${esc(fmt(p.d,{weekday:'short'}).toUpperCase())} ${pd(p.d).getDate()}</span>${tag}</div><div class="hrow"><div><b style="font-size:20px">${esc(p.t)}</b><div class="note">${ks.length} blocks · ${min} min${dn.length?` · ${dn.length} done`:''}</div></div>${ks.includes('review')?`<a class="open" href="#checkin">Check in</a>`:`<a class="open" href="#today" data-day="${p.d}">Open</a>`}</div></div></div>`;
+  return `<div class="tl"><i class="tm"></i><div class="tc"><div class="hrow"><span class="note">${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()} · ${min} min</span>${tag}</div><div class="hrow"><div><b>${esc(p.t)}</b>${p.mv?`<span class="note"> · moved</span>`:''}<div class="note">${esc(names)}</div>${p.added?`<div class="note" style="color:var(--acc)">Added: ${esc(p.added.map(k=>BL[k].n).join(', '))}</div>`:''}</div>${ks.includes('review')?`<a class="lnk" href="#checkin">${NEXT?'Edit':'Check in'}</a>`:`<button class="lnk" data-move="${p.d}">Move</button>`}</div></div></div>`}).join('');
+ return `<div class="top"><div><div class="eyebrow">${esc(CW.label.toUpperCase())}${di>=0?` · DAY ${di+1} OF ${E.length}`:''}</div><h1>Week ${CW.n}</h1><div class="note" style="font-size:15px;margin-top:4px">${esc((CW.tag||'').replace(/^./,c=>c.toUpperCase()))}.</div></div></div>
  <div class="card tbs">${bar('Walking',st.walk,st.walkGoal)}${bar('Strength days',st.liftDays,liftPlan)}${bar('Foot rehab days',rehabDone,rehabPlan,'#1f6b2c')}</div>
- <details class="focus"><summary>${SVG('<path d="M9 5l7 7-7 7"/>',14)} This week's focus</summary><p>${esc(WEEK.note)}</p></details>
+ <details class="focus"><summary>${SVG('<path d="M9 5l7 7-7 7"/>',14)} This week's focus</summary><p>${esc(CW.note)}</p></details>
  <div class="tline">${rows}</div>
  ${A.ov.length?`<p class="note" style="margin-top:10px">${A.ov.length} change${A.ov.length>1?'s':''} made against advice this week. They come up at the Sunday check-in.</p>`:''}
- <p class="note" style="text-align:center;margin-top:14px">Sunday's check-in closes the week and saves it to History.</p>`};
+ ${NEXT?`<a class="card nextwk" href="#checkin"><div class="hrow"><div><span class="eyebrow">STARTS ${esc(fmt(NEXT.plan[0].d,{weekday:'short',month:'short',day:'numeric'}).toUpperCase())}</span><b style="display:block;font-size:20px;margin-top:2px">Week ${NEXT.n} is ready</b><div class="note">${esc(NEXT.tag||'')}</div></div>${CHEV}</div></a>`:''}
+ <p class="note" style="text-align:center;margin-top:14px">${NEXT?'You can still adjust next week until it starts.':"Sunday's check-in closes the week and builds the next one."}</p>`};
 const SHORT={walk:'Walk',tendon:'Tendon holds',primer:'Primer',back:'Back and hips',lift:'3 lifts',rehab:'Rehab',review:'Check-in'};
 
 /* ---------- guidance: warns and explains, never blocks ---------- */
@@ -688,9 +705,9 @@ const figAsk=()=>KV.get('train.sex')||KV.get('train.fig')&&KV.get('train.fig')!=
 
 /* ---------- render / routing ---------- */
 let cur='today';
-function render(){const v=(location.hash||'#today').slice(1);let html;
+function render(){refreshWeeks();applyWeekHolds();const v=(location.hash||'#today').slice(1);let html;
  const mw=v.match(/^wk-(\d+)$/),mx=v.match(/^ex-(\w+)$/);
- if(mw){cur='history';html=V.wk(+mw[1])}else if(mx){cur='history';html=V.ex(mx[1])}else{const k=v==='progress'?'history':V[v]?v:'today';html=V[k]();cur=k==='moves'||k==='pictures'?'you':k}
+ if(mw){cur='history';html=V.wk(+mw[1])}else if(mx){cur='history';html=V.ex(mx[1])}else{const k=v==='progress'?'history':V[v]?v:'today';html=V[k]();cur=k==='moves'||k==='pictures'?'you':k==='checkin'?'week':k}
  for(const a of document.querySelectorAll('.tabs a'))a.dataset.v===cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  const y=scrollY;$('#view').innerHTML=html;scrollTo(0,y)}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
@@ -712,7 +729,9 @@ $('#view').addEventListener('click',e=>{
  const sg=e.target.closest('#mc [data-a] button');if(sg){const a=sg.parentElement.dataset.a;draftCheck[a]=a==='backPain'?+sg.dataset.v:sg.dataset.v;for(const b of sg.parentElement.children)b.setAttribute('aria-pressed',b===sg);return}
  if(e.target.closest('#mc-open')){mcOpen=true;render();return}
  if(e.target.closest('#mc-save')){saveCheck($('#mc').dataset.d);return}
- const bk=e.target.closest('[data-blk]');if(bk){const k=bk.dataset.blk,d=sel||defaultDay(),m=+bk.dataset.min;const r=log.filter(x=>x.d===d&&(x.m===k||(k==='tendon'&&(x.m==='full'||x.m==='solo')))).sort((a,b)=>(b.t||0)-(a.t||0))[0];if(r){openEntry(r.id,{k,d,min:m});return}openBlock(k,d,m);return}
+ const ez=e.target.closest('[data-ease]');if(ez){setEase(ez.dataset.ease);return}
+ const bk=e.target.closest('[data-blk]');if(bk&&bk.dataset.blk==='review'&&!e.target.closest('[data-tog]')){location.hash='checkin';return}
+ if(bk){const k=bk.dataset.blk,d=sel||defaultDay(),m=+bk.dataset.min;const r=log.filter(x=>x.d===d&&(x.m===k||(k==='tendon'&&(x.m==='full'||x.m==='solo')))).sort((a,b)=>(b.t||0)-(a.t||0))[0];if(r){openEntry(r.id,{k,d,min:m});return}openBlock(k,d,m);return}
  const mv=e.target.closest('[data-mv]');if(mv){openMove(mv.dataset.mv);return}
  const del=e.target.closest('[data-act=del]');if(del){const id=del.closest('.ent').dataset.id;if(rmArm!==id){rmArm=id;render();toast('Tap ? to remove that entry');return}rmArm=null;if(db)db.doc('log/'+id).delete().catch(()=>toast("Couldn't remove it"));return}
 });
@@ -724,8 +743,123 @@ $('#view').addEventListener('click',async e=>{
 $('#view').addEventListener('change',e=>{const s=e.target.closest('[data-act=am]');if(!s||!db)return;db.doc('log/'+s.closest('.ent').dataset.id).update({am:s.value}).then(()=>toast('Saved')).catch(()=>toast("Couldn't save"))});
 async function saveCheck(d){const c=draftCheck;if(c.backPain==null){toast('Tap a number for low-back tightness');return}
  if(!db){toast('Could not save on this device');return}
- const o={d,t:Date.now(),backPain:c.backPain};for(const[k]of AREAS)o[k]=c[k]||'same';
- try{await db.doc('checkins/'+d).set(o);draftCheck={};toast(c.backPain>3?'Saved. Back is above 3: keep today easy.':'Morning check saved')}catch(e){toast("Couldn't save. Try again.")}}
+ const o={d,t:Date.now(),backPain:c.backPain};
+ try{await db.doc('checkins/'+d).set(o);draftCheck={};mcOpen=false;toast(c.backPain>3?'Saved. Your back is at '+c.backPain+', see the options below.':'Morning check saved')}catch(e){toast("Couldn't save. Try again.")}}
+/* back 4+ on a day with lifting, back holds or a long walk: offer the eased plan (never forced) */
+function easeCard(d){const ch=checks[d],A=adj(),p=planDay(d);if(!ch||ch.backPain==null||ch.backPain===''||d!==today()||!p)return'';const v=+ch.backPain;
+ if(A.ez.includes(d))return `<div class="card easec on"><div class="hrow"><b>Eased for your back (${v}/10)</b><button class="lnk" data-ease="undo">Undo</button></div><p class="note">No lifting or back holds today, and the walk is 20 min at most. Tendon holds and rehab stay. You can move strength to another day from the Week tab.</p></div>`;
+ if(v<4||A.keep.includes(d))return'';
+ const raw=CW.plan.find(x=>x.d===d)?applyAdj(CW.plan,CW.n).find(x=>x.d===d):p,ks=raw.b.map(blockKey);
+ const off=ks.filter(k=>(k==='lift'||k==='back')&&!doneOn(d,k)),wk=doneOn(d,'walk')?null:raw.b.find(b=>blockKey(b)==='walk'&&b[1]>20);
+ if(!off.length&&!wk)return'';
+ const what=[...off.map(k=>k==='lift'?'strength':BL[k].n.toLowerCase()),...(wk?[`the walk drops from ${wk[1]} to 20 min`]:[])];
+ return `<div class="gwarn easec">${SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',22)}<div><b>Your back is at ${v}. Ease today?</b><p>At 4 or more, a lighter day helps it settle. The eased plan drops ${esc(what.join(', and ').replace(/, and (?=[^,]*, and)/,', '))}. Tendon holds and rehab stay.</p>
+ <button class="btn" data-ease="use" style="margin-top:12px;width:100%">Use the eased plan</button><button class="btn ghost hotx" data-ease="keep" style="margin-top:8px;width:100%">Keep the full plan anyway</button></div></div>`}
+function setEase(a){const d=today(),A=adj(),v=checks[d]?.backPain;
+ if(a==='use'){A.ez=[...new Set([...A.ez,d])];A.keep=A.keep.filter(x=>x!==d);toast('Today is eased')}
+ else if(a==='keep'){A.keep=[...new Set([...A.keep,d])];A.ov.push({d,what:`Kept the full plan with your back at ${v}`,why:'Back 4 or more eases the day'});toast('Full plan kept. Noted for Sunday.')}
+ else if(a==='undo'){A.ez=A.ez.filter(x=>x!==d);A.keep=[...new Set([...A.keep,d])];toast('Full plan back')}
+ adjSave(A);render()}
+
+/* ---------- Sunday check-in: score the week, shape the next one, build it on this phone ---------- */
+const CIK='train.ci';
+const JOINTS=[['knees','Knees',['wallsit']],['shoulders','Shoulders',['push','exrot']],['elbows','Elbows',['curlh','pdown']],['back','Low back',[]],['soleus','Soleus and foot',['calf']]];
+const LNAME={bench:'Bench press',scurl:'Supported curl',lat:'Lateral raise'};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dowOf=d=>(pd(d).getDay()+6)%7;
+const listJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+let CI=null;
+function ciLoad(){if(CI&&CI.n===CW.n)return CI;let o=null;try{o=JSON.parse(KV.get(CIK))}catch(e){}
+ CI=o&&o.n===CW.n?o:{n:CW.n,step:1,energy:null,joints:{},feel:null,days:[1,1,1,1,1,1,1],note:''};return CI}
+const ciSave=()=>KV.set(CIK,JSON.stringify(CI));
+function ciFlags(W,st,ci){const f=[];
+ if(st.back!=null&&st.back>3)f.push(`your back averaged ${fmt1(st.back)} in the mornings`);
+ if(st.worst!=null&&st.worst>3)f.push(`a session hit ${st.worst}/10 pain`);
+ const w=JOINTS.filter(j=>ci.joints[j[0]]==='worse').map(j=>j[1].toLowerCase());if(w.length)f.push(`${listJoin(w)} felt worse`);
+ if(ci.energy&&ci.energy<=2)f.push('the week felt rough');return f}
+/* the plan engine: same blocks, lift days 48-72 h apart on days you can train, one change at a time */
+function buildNext(W,ci){const st=wkStats(W),E=W.plan,ch=[],start=addD(E[E.length-1].d,1),dates=[0,1,2,3,4,5,6].map(i=>addD(start,i)),av=ci.days;
+ const has=(p,k)=>p.b.some(b=>blockKey(b)===k),DN=i=>fmt(dates[i],{weekday:'long'});
+ const liftT=(E.find(p=>has(p,'lift'))||{b:['primer','lift','tendon',['walk',20],'rehab']}).b.filter(b=>blockKey(b)!=='review');
+ const lightT=(E.find(p=>!has(p,'lift')&&!has(p,'review')&&!/light/i.test(p.t)&&has(p,'walk'))||{b:[['walk',30],'tendon','back','rehab']}).b;
+ const revT=(E.find(p=>has(p,'review'))||{b:[['walk',30],'tendon','back','rehab','review']}).b;
+ const flags=ciFlags(W,st,ci),worse=JOINTS.filter(j=>ci.joints[j[0]]==='worse'),feel=ci.feel||(flags.length?'ease':'steady');
+ /* lift days */
+ const prev=(W.n===CW.n?applyAdj(CW.plan,CW.n,1):E).filter(p=>has(p,'lift')).map(p=>dowOf(p.d)).sort();
+ let lifts=prev.filter(i=>av[i]&&i<6);
+ if(!(lifts.length===2&&lifts[1]-lifts[0]>=2)){let best=null;
+  for(let a=0;a<6;a++)for(let b=a+2;b<6;b++)if(av[a]&&av[b]){const sc=(b-a>=3?10:5)+(prev.includes(a)?1:0)+(prev.includes(b)?1:0);if(!best||sc>best.sc)best={a,b,sc}}
+  lifts=best?[best.a,best.b]:[0,1,2,3,4,5].filter(i=>av[i]).slice(0,1)}
+ const same=lifts.length===prev.length&&lifts.every((x,i)=>x===prev[i]);
+ if(!lifts.length)ch.push({what:'No strength days',why:'None of the days you picked leave room for lifting. Walks and rehab carry the week.'});
+ else if(lifts.length<2)ch.push({what:`One strength day, ${DN(lifts[0])}`,why:'Two lift days need 48 hours between them, and the days you picked don\'t allow it.'});
+ else if(!same)ch.push({what:`Strength moves to ${DN(lifts[0])} and ${DN(lifts[1])}`,why:`Those are free for you and sit ${(lifts[1]-lifts[0])*24} hours apart. Muscles and tendons need 48 to 72 hours between strength days.`});
+ /* one main change, picked in order */
+ const ups=LIFTS.map(x=>({x,t:liftTarget(x)})).filter(o=>o.t&&o.t.up),walkPct=st.walkGoal?st.walk/st.walkGoal:0;
+ let dWalk=0;const hs={};
+ if(feel==='ease'){dWalk=-5;ch.push({what:'Walks 5 minutes shorter',why:flags.length?`${flags[0][0].toUpperCase()+flags[0].slice(1)}, so the week steps back a little.`:'You asked for an easier week.'});
+  ch.push({what:'Lifts stay at the same weights',why:'An easier week is a chance to settle, not to test.'})}
+ else if(flags.length){ch.push({what:'Nothing gets harder this week',why:`${flags.join(', ').replace(/^./,c=>c.toUpperCase())}. ${feel==='push'?'You asked for a push, but a flare comes first. ':''}Repeat the week and let it settle.`})}
+ else{let n=0;
+  if(ups.length){n++;for(const o of ups){const b=st.best[o.x]||lastLift(o.x);ch.push({what:`${LNAME[o.x]}: ${b?b.w+' → ':''}${o.t.w} lb`,why:'Your last two sessions ended with 4 or more reps in reserve and pain at 3 or less.'})}}
+  if((!n||feel==='push')&&walkPct>=.9){dWalk=5;n++;ch.push({what:'Walks 5 minutes longer',why:`You walked ${st.walk} of ${st.walkGoal} minutes, and your back held at ${fmt1(st.back)} on average.`})}
+  if((!n||(feel==='push'&&n<2))&&!JOINTS.some(j=>ci.joints[j[0]]==='worse')&&Object.keys(ci.joints).length){n++;for(const id of HOLDS)hs[id]=Math.min(45,holdSecs(id)+5);ch.push({what:'Tendon holds 5 seconds longer',why:'Your joints held steady or got better. Tendons adapt to longer holds at the same effort.'})}
+  if(!n)ch.push({what:'Same week again',why:walkPct<.6?`You walked ${st.walk} of ${st.walkGoal} minutes. Repeat it and build 2 or 3 good weeks before adding more.`:'Lifts go up after two easy sessions in a row. One more steady week gets you there.'});
+  else if(feel!=='push'&&n===1)ch.push({what:'Everything else stays the same',why:'One change at a time, so you can tell what helped or what flared.'})}
+ for(const j of worse)for(const id of j[2]){hs[id]=Math.max(10,holdSecs(id)-5)}
+ if(worse.some(j=>j[2].length))ch.push({what:`Shorter holds for ${listJoin(worse.filter(j=>j[2].length).map(j=>j[1].toLowerCase()))}`,why:'They felt worse than last week. 5 seconds less keeps the load there without pushing it.'});
+ if(ci.joints.soleus==='worse')ch.push({what:'Treadmill incline 0–2%',why:'Steep incline loads the soleus. Keep it flat until it settles.'});
+ if(ci.joints.back==='worse'||(st.back!=null&&st.back>3))ch.push({what:'Drop the long-lever bridge if your back tightens',why:'It loads the back most of the back and hips holds.'});
+ const off=[0,1,2,3,4,5].filter(i=>!av[i]);if(off.length)ch.push({what:`Rest on ${listJoin(off.map(DN))}`,why:'You said you\'re not free. Foot rehab stays, it takes 12 minutes.'});
+ const wa=b=>blockKey(b)==='walk'?['walk',Math.max(15,Math.min(45,b[1]+dWalk))]:b;
+ const plan=dates.map((d,i)=>i===6?{d,t:av[6]?'Longer walk and check-in':'Check-in',b:av[6]?revT.map(wa):['rehab','review']}
+  :lifts.includes(i)?{d,t:'Strength day '+(lifts.indexOf(i)+1),b:liftT.map(wa)}:!av[i]?{d,t:'Rest day',b:['rehab']}:{d,t:'Walk and holds',b:lightT.map(wa)});
+ const tag=feel==='ease'?'easier week':flags.length?'steady week':ch.some(c=>/longer|→/.test(c.what))?'build week':'steady week';
+ const note=`${ch.filter(c=>!/^Everything else/.test(c.what)).map(c=>c.what).join('. ')}.${lifts.length===2?` Strength on ${DN(lifts[0])} and ${DN(lifts[1])}.`:''}${ci.note?' Your note: '+ci.note:''}`;
+ return{n:W.n+1,label:`${fmt(dates[0],{month:'short',day:'numeric'})} – ${fmt(dates[6],pd(dates[6]).getMonth()===pd(dates[0]).getMonth()?{day:'numeric'}:{month:'short',day:'numeric'})}`,tag,note,plan,ch,hs,feel,built:Date.now()}}
+function recFeel(W,ci){return ciFlags(W,wkStats(W),ci).length?'ease':'steady'}
+V.checkin=()=>{const W=WEEKS[WEEKS.length-1],ci=ciLoad(),st=wkStats(W),A=adj(),E=W.plan,nn=W.n+1;
+ const top=`<div class="hnav"><a href="#week">‹ Week</a></div><div class="cist">${[1,2,3].map(i=>`<i class="${i<=ci.step?'on':''}"></i>`).join('')}</div><div class="eyebrow" style="margin-top:12px">WEEK ${W.n} CHECK-IN · STEP ${ci.step} OF 3</div>`;
+ if(ci.step===1){const liftPlan=E.filter(p=>p.b.some(b=>blockKey(b)==='lift')).length,rehabPlan=E.filter(p=>p.b.some(b=>blockKey(b)==='rehab')).length,rehabDone=E.filter(p=>doneOn(p.d,'rehab')).length;
+  const lifts=LIFTS.map(x=>{const b=st.best[x];return `<div class="hrow ln"><span>${esc(LNAME[x])}</span><b>${b?`${b.w} lb × ${b.r}`:'–'}</b></div>`}).join('');
+  return `${top}<h1>How week ${W.n} went</h1>
+  <div class="card"><div class="mini"><div><span class="note">Sessions</span><b>${st.done} of ${st.tot}</b></div><div><span class="note">Walking</span><b>${st.walk} of ${st.walkGoal} min</b></div><div><span class="note">Strength days</span><b>${st.liftDays} of ${liftPlan}</b></div><div><span class="note">Foot rehab days</span><b>${rehabDone} of ${rehabPlan}</b></div><div><span class="note">Back, mornings</span><b>${st.back!=null?'avg '+fmt1(st.back):'–'}</b></div><div><span class="note">Worst pain in a session</span><b>${st.worst!=null?st.worst+'/10':'–'}</b></div></div>
+  <div style="margin-top:12px">${lifts}</div></div>
+  ${A.ov.length?`<div class="card" style="margin-top:12px"><b class="ht">Changes made against advice</b>${A.ov.map(o=>`<div class="ovr"><b>${esc(o.what)}</b><span class="note">${esc(fmt(o.d,{weekday:'short'}))}${o.why?' · advice: '+esc(o.why):''}</span></div>`).join('')}</div>`:''}
+  <h2 class="sec">Overall, how did the week feel?</h2><div class="card"><div class="scale" data-ci="energy" style="grid-template-columns:repeat(5,minmax(0,1fr))">${[1,2,3,4,5].map(i=>`<button data-v="${i}" aria-pressed="${ci.energy===i}">${i}</button>`).join('')}</div><div class="hrow note" style="margin-top:6px"><span>Rough</span><span>Great</span></div></div>
+  <h2 class="sec">Joints, compared with last week</h2><div class="card mc">${JOINTS.map(([k,l])=>`<div class="mrow"><span>${l}</span><div class="seg" data-cij="${k}">${['better','same','worse'].map(v=>`<button data-v="${v}" aria-pressed="${ci.joints[k]===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></div>`).join('')}</div>
+  <button class="btn" data-cigo="2" style="width:100%;margin-top:16px">Next: shape week ${nn}</button>`}
+ if(ci.step===2){const rec=recFeel(W,ci),f=ci.feel||rec,start=addD(E[E.length-1].d,1);
+  const opt=(k,t,d)=>`<button class="ao fl${f===k?' best':''}" data-cifeel="${k}"><span class="ad">${SVG(k==='ease'?'<path d="M6 9l6 6 6-6"/>':k==='push'?'<path d="M6 15l6-6 6 6"/>':'<path d="M5 12h14"/>',22)}</span><span><b>${t}${k===rec?' <span class="pill ok">Suggested</span>':''}</b><span class="note" style="display:block">${d}</span></span></button>`;
+  return `${top}<h1>Shape week ${nn}</h1>
+  <h2 class="sec">How should next week feel?</h2><div class="aopts">${opt('ease','Easier','Shorter walks, same weights. For a rough week or a flare.')}${opt('steady','Steady','One change, and only if you earned it.')}${opt('push','A bit harder','Up to two changes. Only if nothing flared.')}</div>
+  <h2 class="sec">Which days can you train?</h2><div class="card"><div class="days cidays" style="--nd:7">${[0,1,2,3,4,5,6].map(i=>{const d=addD(start,i);return `<button class="day" data-ciday="${i}" aria-pressed="${!!ci.days[i]}"><small>${fmt(d,{weekday:'short'})}</small><b>${pd(d).getDate()}</b></button>`}).join('')}</div><p class="note" style="margin-top:8px">Days you switch off become rest days with foot rehab only. Sunday keeps the check-in.</p></div>
+  <h2 class="sec">Anything for next week?</h2><div class="card"><textarea id="ci-note" maxlength="300" placeholder="e.g. busy Thursday, back tight after yard work">${esc(ci.note)}</textarea></div>
+  <div class="pctl" style="grid-template-columns:minmax(0,1fr) 2fr;margin-top:16px"><button class="btn ghost sm" data-cigo="1">Back</button><button class="btn" data-cigo="3">Build week ${nn}</button></div>`}
+ const N=ci.prev||(ci.prev=buildNext(W,ci));
+ const days=N.plan.map(p=>`<div class="hrow cday"><span><b>${esc(fmt(p.d,{weekday:'short'}))} ${pd(p.d).getDate()}</b> ${esc(p.t)}</span><span class="note">${p.b.reduce((m,b)=>m+blockMin(b),0)} min</span></div>`).join('');
+ return `${top}<h1>Week ${N.n} is ready</h1><div class="note" style="font-size:15px;margin-top:4px">${esc(N.label)} · ${esc(N.tag)}</div>
+ <h2 class="sec">What changed and why</h2><div class="card chg">${N.ch.map(c=>`<div><b>${esc(c.what)}</b><p class="note">${esc(c.why)}</p></div>`).join('')}</div>
+ <h2 class="sec">The week</h2><div class="card">${days}</div>
+ <p class="note" style="margin-top:10px">You can move days and make up skipped blocks from the Week tab once it starts.</p>
+ <div class="pctl" style="grid-template-columns:minmax(0,1fr) 2fr;margin-top:16px"><button class="btn ghost sm" data-cigo="2">Adjust</button><button class="btn" data-cistart="1">${NEXT&&NEXT.n===N.n?'Save week '+N.n:'Start week '+N.n}</button></div>`};
+async function ciStart(){const W=WEEKS[WEEKS.length-1],ci=ciLoad(),N=ci.prev;if(!N)return;
+ const L=localWeeks().filter(w=>w.n!==N.n);L.push(N);KV.set(LWK,JSON.stringify(L));KV.set('train.hsn','');
+ const rv=(EP().find(p=>p.b.some(b=>blockKey(b)==='review'))||{}).d||today(),J=k=>JOINTS.filter(j=>ci.joints[j[0]]===k).map(j=>j[1]).join(', ');
+ if(db)try{await db.doc('log/'+rv+'-review').set({d:rv,m:'review',energy:ci.energy,best:J('better'),worst:J('worse'),joints:ci.joints,feel:N.feel,days:ci.days,n:ci.note.trim(),next:{n:N.n,changes:N.ch.map(c=>c.what)},t:Date.now()})}catch(e){}
+ CI=null;KV.set(CIK,'');location.hash='week';refreshWeeks();pushWidget();toast(`Week ${N.n} starts ${fmt(N.plan[0].d,{weekday:'long'})}`)}
+/* a new week's hold times apply once, when it starts */
+function applyWeekHolds(){if(!loaded||!CW.hs||KV.get('train.hsn')===String(CW.n))return;prefs.holds={...(prefs.holds||{}),...CW.hs};savePrefs();KV.set('train.hsn',String(CW.n))}
+$('#view').addEventListener('click',e=>{if(!location.hash.startsWith('#checkin'))return;const ci=ciLoad();
+ const en=e.target.closest('[data-ci] button');if(en){ci.energy=+en.dataset.v;ci.prev=null;ciSave();render();return}
+ const j=e.target.closest('[data-cij] button');if(j){ci.joints[j.parentElement.dataset.cij]=j.dataset.v;ci.prev=null;ciSave();render();return}
+ const fl=e.target.closest('[data-cifeel]');if(fl){ci.feel=fl.dataset.cifeel;ci.prev=null;ciSave();render();return}
+ const dy=e.target.closest('[data-ciday]');if(dy){const i=+dy.dataset.ciday;if(i===6){toast('Sunday keeps the check-in');}ci.days[i]=ci.days[i]?0:1;ci.prev=null;ciSave();render();return}
+ const go=e.target.closest('[data-cigo]');if(go){const n=+go.dataset.cigo;const nt=$('#ci-note');if(nt)ci.note=nt.value;
+  if(n===2&&ci.step===1&&!ci.energy){toast('Pick 1 to 5 for the week');return}
+  if(n===3)ci.prev=null;ci.step=n;ciSave();render();scrollTo(0,0);return}
+ if(e.target.closest('[data-cistart]'))ciStart()});
+$('#view').addEventListener('input',e=>{if(e.target.id==='ci-note'){ciLoad().note=e.target.value;ciSave()}});
 
 /* ---------- player ---------- */
 let P=null,tick=null,actx=null,wl=null;
@@ -897,7 +1031,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797903760';
+const BUILD='1797904180';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
