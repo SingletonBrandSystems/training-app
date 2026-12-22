@@ -1,10 +1,11 @@
 // Offline support: the app opens without a connection.
 // Pages: network first (so updates arrive), cached copy when offline.
 // Pictures, icons and fonts: cached copy first.
-const C = 'train-v1';
+const C = 'train-v2';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   ...['birddog','bridge','calfhold','curl','curlhold','dbbench','exrot','lateral','longbridge','pails','pushdown',
-      'pushuphold','sideplank','soleus','spreaders','toelift','toespread','treadmill','wallsit'].map(n => `img/${n}.png`)];
+      'pushuphold','sideplank','soleus','treadmill','wallsit'].flatMap(n => [`img/f-${n}.png`, `img/m-${n}.png`]),
+  ...['toelift','toespread','spreaders'].map(n => `img/x-${n}.png`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
