@@ -439,8 +439,12 @@ const LEG={primer:'Tendon primer',full:'Tendon holds',solo:'Tendon holds'};
 const NB=!!window.webkit?.messageHandlers?.train,NK=NB?(window.__trainKV||{}):null;
 const NAT=m=>{if(NB)try{window.webkit.messageHandlers.train.postMessage(m)}catch(e){}};
 let HEALTH=null;
-const KV={get(k){if(NK)return Object.prototype.hasOwnProperty.call(NK,k)?NK[k]:null;try{return localStorage.getItem(k)}catch(e){return null}},
- set(k,v){if(NK){NK[k]=v;NAT({t:'kv',k,v});return}localStorage.setItem(k,v)}};
+/* the installed app only reloads train.v1, train.prog and train.sync at launch, so other settings
+   (figure, theme, moved days, built weeks) ride inside train.v1 under "kv" */
+const NKEEP=['train.v1','train.prog','train.sync'];
+const xkvAll=()=>{try{return JSON.parse(NK['train.v1']||'{}')}catch(e){return{}}};
+const KV={get(k){if(NK){if(!NKEEP.includes(k)){const x=xkvAll().kv||{};if(Object.prototype.hasOwnProperty.call(x,k))return x[k]}return Object.prototype.hasOwnProperty.call(NK,k)?NK[k]:null}try{return localStorage.getItem(k)}catch(e){return null}},
+ set(k,v){if(NK){NK[k]=v;NAT({t:'kv',k,v});if(!NKEEP.includes(k)){const o=xkvAll();o.kv={...(o.kv||{}),[k]:v};if(window.__store)window.__store.kv=o.kv;const j=JSON.stringify(o);NK['train.v1']=j;NAT({t:'kv',k:'train.v1',v:j})}return}localStorage.setItem(k,v)}};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -1037,7 +1041,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1797905638';
+const BUILD='1797911300';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -1196,6 +1200,7 @@ $('#set').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 /* ---------- local storage db (standalone) ---------- */
 const LS='train.v1';
 const store=(()=>{try{return JSON.parse(KV.get(LS))||{}}catch(e){return{}}})();
+window.__store=store;
 const subs={};
 const persist=()=>{try{KV.set(LS,JSON.stringify(store))}catch(e){toast('Phone storage is full or blocked')}};
 /* sync to the private Google Sheet (URL and key live only on this phone) */
@@ -1251,7 +1256,7 @@ if(NB)document.addEventListener('visibilitychange',()=>{if(!P||P.view)return;
 window.__trainAudioKick=()=>{try{if(A.ctx&&A.ctx.state!=='running')A.ctx.resume();if(A.el&&P&&!P.view)A.el.play().catch(()=>{})}catch(e){}};
 window.__trainUpdateReady=()=>{if(!P)$('#upd').hidden=false};
 window.__trainOpen=k=>{if(P&&!P.view)return;if(P)closeP();sel=null;if(location.hash!=='#today')location.hash='today';render();const d=today(),p=planDay(d),b=p&&p.b.find(x=>blockKey(x)===k);if(b)openBlock(k,d,blockMin(b))};
-window.__trainKVUpdate=kv=>{if(!NK)return;Object.assign(NK,kv);let o={};try{o=JSON.parse(NK[LS]||'{}')}catch(e){}for(const c of['log','checkins','prefs']){store[c]=o[c]||{};emit(c)}};
+window.__trainKVUpdate=kv=>{if(!NK)return;Object.assign(NK,kv);let o={};try{o=JSON.parse(NK[LS]||'{}')}catch(e){}if(o.kv)store.kv=o.kv;for(const c of['log','checkins','prefs']){store[c]=o[c]||{};emit(c)}};
 window.__importLog=t=>{const o=JSON.parse(t);for(const c of['log','checkins','prefs'])if(o[c])store[c]={...(store[c]||{}),...o[c]};persist();['log','checkins','prefs'].forEach(emit)};
 
 /* ---------- boot ---------- */
