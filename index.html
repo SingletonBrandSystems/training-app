@@ -973,7 +973,7 @@ function buildSteps(k,min){const B=BL[k],s=[];
 function groupsOf(steps){const gs=[];steps.forEach((s,j)=>{if(s.t==='finish'||s.t==='review')return;const g=gs[gs.length-1];if(g&&g.id===s.id&&g.t===s.t)g.ix.push(j);else gs.push({id:s.id,t:s.t,ix:[j],s})});return gs}
 function openBlock(k,d,min){stopTick();P={k,d,min,steps:buildSteps(k,min),i:0,mode:'ready',ov:BL[k].k!=='walk'&&BL[k].k!=='review',left:0,end:0,lifts:{},walk:{start:0,acc:0,run:false,mins:'',inc:''},pain:null,note:''};P.lifts=liftsProg(d,k);wLast='';NAT({t:'wstart',k,act:BL[k].k,n:BL[k].n});
  $('#pl').classList.add('on');document.body.style.overflow='hidden';wake();drawP()}
-function closeP(){if(P&&!P.view)NAT({t:'wend',save:!!P.saved,k:P.k});stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}NAT({t:'hush'});NAT({t:'awake',on:false});$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
+function closeP(){if(P&&!P.view){NAT({t:'wend',save:!!P.saved,k:P.k});clearRun()}stopTick();tempoStop();try{A.el&&A.el.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}NAT({t:'hush'});NAT({t:'awake',on:false});$('#pl').classList.remove('on');document.body.style.overflow='';try{wl?.release()}catch(e){}wl=null;P=null;render()}
 function openEntry(id,redo){const r=log.find(x=>x.id===id);if(!r)return;const B=BL[r.m],nm=B?.n||LEG[r.m]||r.m;stopTick();P={view:'entry',redo};$('#pl').classList.add('on');document.body.style.overflow='hidden';
  const row=(im,t,sub,cls)=>`<div class="erow"><span class="th">${img(im)}</span><span><b>${esc(t)}</b><span class="lg${cls?' '+cls:''}">${sub}</span></span></div>`;
  const sk=new Set(r.skipped||[]),ez=new Set(r.eased||[]);let rows='';
@@ -1020,7 +1020,7 @@ const fs=n=>n>=60?`${Math.floor(n/60)}:${pad(n%60)}`:n;
 const R=88,CIRC=2*Math.PI*R;
 function ringHTML(frac,big,small,rest){return `<div class="tw${rest?' rest':''}"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" stroke="var(--line)" stroke-width="14" fill="none"/><circle id="arc" cx="100" cy="100" r="${R}" stroke="${rest?'var(--soft)':'var(--acc)'}" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="${CIRC}" stroke-dashoffset="${(CIRC*(1-frac)).toFixed(1)}"/></svg><div class="n"><b id="big">${big}</b><small id="small">${small}</small></div></div>`}
 function stepDur(s){return s.t==='hold'?holdSecs(s.id):s.secs}
-function drawP(){drawP0();pushWatch()}
+function drawP(){drawP0();pushWatch();saveRun()}
 function drawP0(){if(!P||P.view)return;if(P.peek&&P.mode!=='hold'&&P.mode!=='rest')P.peek=false;if(P.ov||P.peek){$('#pw').innerHTML=overviewHTML();return}const s=P.steps[P.i],B=BL[P.k],tot=P.steps.length;
  if(P.mode==='rest'||(P.mode==='paused'&&P.wasRest)){$('#pw').innerHTML=restHTML();return}
  let h=`<div class="pbar"><button class="x" data-p="close" aria-label="Close">${X}</button><button class="x" data-p="ovw" aria-label="Workout overview">${LIST}</button><div class="pbl"><span>${blockLabel()}</span><div class="prog"><i style="width:${(P.i/((tot-1)||1)*100).toFixed(1)}%"></i></div></div><span class="pcount">${tot>1?Math.min(P.i+1,tot-1)+'/'+(tot-1):''}</span><button class="x" data-p="sound" aria-label="Sound settings">${GEAR}</button></div>`;h+=liveHTML();
@@ -1112,7 +1112,7 @@ $('#pw').addEventListener('click',async e=>{const hv=e.target.closest('.howto[da
   if(P.k==='lift')o.lifts=LIFTS.map(x=>{const v=P.lifts[x]||{};const sets=P.steps.map((st,j)=>st.t==='lift'&&st.id===x?{w:v.w||'',r:v.r||'',rir:v.rir??'',s:isDone(j)?'done':isSkipped(j)?'skipped':''}:null).filter(Boolean);return{x,w:v.w||'',r:v.r||'',rir:v.rir??'',sets}});
   if(P.k==='walk'){o.mins=P.walk.mins||String(P.min);o.inc=P.walk.inc}
   if(BL[P.k].k==='holds'){o.holds={};for(const id of BL[P.k].ex)o.holds[id]=holdSecs(id);if(P.eased)o.eased=P.eased}
-  b.disabled=true;try{if(P.live&&P.live.n){const L=P.live;o.hr={avg:Math.round(L.sum/L.n),max:Math.round(L.max),kcal:Math.round(L.kcal||0),mi:L.dist?Math.round(L.dist/160.934)/10:0};if(L.zs){const zs=L.zs.slice(1);zs[0]+=L.zs[0];o.hr.z=zs.map(x=>Math.round(x/6)/10)}}await db.doc('log/'+P.d+'-'+P.k+'-'+Date.now()).set(o);P.saved=true;clearProg(P.d,P.k);toast(P.pain>3?'Saved. Ease off next time.':'Saved. Nice.');closeP()}catch(err){b.disabled=false;toast("Couldn't save. Try again.")}}
+  b.disabled=true;try{if(P.live&&P.live.n){const L=P.live;o.hr={avg:Math.round(L.sum/L.n),max:Math.round(L.max),kcal:Math.round(L.kcal||0),mi:L.dist?Math.round(L.dist/160.934)/10:0};if(L.zs){const zs=L.zs.slice(1);zs[0]+=L.zs[0];o.hr.z=zs.map(x=>Math.round(x/6)/10)}}await db.doc('log/'+P.d+'-'+P.k+'-'+Date.now()).set(o);P.saved=true;clearRun();clearProg(P.d,P.k);toast(P.pain>3?'Saved. Ease off next time.':'Saved. Nice.');closeP()}catch(err){b.disabled=false;toast("Couldn't save. Try again.")}}
  else if(a==='savereview'){const r=P.rev;if(!r.energy){toast('Pick 1 to 5 for the week');return}if(!db){toast('Could not save on this device');return}
   try{await db.doc('log/'+P.d+'-review-'+Date.now()).set({d:P.d,m:'review',energy:r.energy,best:r.best.trim(),worst:r.worst.trim(),n:r.n.trim(),t:Date.now()});toast('Check-in sent');closeP()}catch(err){toast("Couldn't save. Try again.")}}
 });
@@ -1129,7 +1129,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 if(NB)document.documentElement.classList.add('native');
 if(NB)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!P&&loaded)render()});
 /* ---------- update check ---------- */
-const BUILD='1798601582';
+const BUILD='1798724835';
 async function checkUpdate(){if(NB)return;try{const r=await fetch('index.html?u='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&m[1]!==sessionStorage.getItem('updSkip')&&!P){const u=$('#upd');u.hidden=false}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -1148,6 +1148,13 @@ const progSave=o=>{try{KV.set(PK,JSON.stringify(o))}catch(e){}};
 function progOf(d,k){return progAll()[d+'|'+k]||[]}
 function setProg(d,k,arr){const o=progAll();if(arr.length)o[d+'|'+k]=arr;else delete o[d+'|'+k];progSave(o)}
 function clearProg(d,k){setProg(d,k,[])}
+/* a workout in progress rides in train.prog under _run, so it survives the page or the app being restarted mid-session */
+function saveRun(){if(!P||P.view||P.saved)return;try{const o=progAll(),{bg,...r}=P;o._run={at:Date.now(),P:r};progSave(o)}catch(e){}}
+function clearRun(){const o=progAll();if(o._run){delete o._run;progSave(o)}}
+function resumeRun(){if(P)return;const r=progAll()._run;if(!r||!r.P||Date.now()-r.at>4*3600e3||r.P.d!==today()||!BL[r.P.k]){if(r)clearRun();return}
+ P=r.P;P.bg=0;wLast='';NAT({t:'wstart',k:P.k,act:BL[P.k].k,n:BL[P.k].n});$('#pl').classList.add('on');document.body.style.overflow='hidden';wake();
+ if(P.mode==='hold'||P.mode==='rest'||(P.walk&&P.walk.run))catchUp();else drawP();toast('Picked up '+BL[P.k].n.toLowerCase()+' where you left off')}
+setInterval(saveRun,5000);
 const skey=st=>st?`${st.t}:${st.id||''}:${st.set||1}:${st.side||''}`:'';
 function isDone(j){return !!P&&progOf(P.d,P.k).includes(skey(P.steps[j]))}
 function markDone(j){const k=skey(P.steps[j]),a=progOf(P.d,P.k).filter(x=>typeof x==='string'&&x!=='x|'+k);if(!a.includes(k))a.push(k);setProg(P.d,P.k,a)}
@@ -1340,7 +1347,7 @@ function catchUp(){if(!P||P.view)return;const now=Date.now();
   if(P.mode==='hold'||P.mode==='rest'){P.left=Math.max(0,(P.end-now)/1000);run()}else stopTick();drawP()}
  else if(P.walk&&P.walk.run){if(P.walk.acc+now-P.walk.start>=P.min*60000)P.walk.dinged=1;startWalkTick();drawP()}}
 if(NB)document.addEventListener('visibilitychange',()=>{if(!P||P.view)return;
- if(document.visibilityState==='hidden'){const l=cueList();if(l.length){stopTick();tempoStop();P.bg=1;NAT({t:'cues',list:l,voice:ao('voiceName'),vol:Math.min(1,ao('vol')+.2)})}}
+ if(document.visibilityState==='hidden'){saveRun();const l=cueList();if(l.length){stopTick();tempoStop();P.bg=1;NAT({t:'cues',list:l,voice:ao('voiceName'),vol:Math.min(1,ao('vol')+.2)})}}
  else if(P.bg){P.bg=0;NAT({t:'cues',list:[]});catchUp()}});
 window.__trainAudioKick=()=>{try{if(A.ctx&&A.ctx.state!=='running')A.ctx.resume();if(A.el&&P&&!P.view)A.el.play().catch(()=>{})}catch(e){}};
 window.__trainUpdateReady=()=>{if(!P)$('#upd').hidden=false};
@@ -1350,7 +1357,8 @@ window.__importLog=t=>{const o=JSON.parse(t);for(const c of['log','checkins','pr
 
 /* ---------- boot ---------- */
 applyTheme();render();
-{const d=LDB;db=d;const done=()=>{loaded=true;if(!P)render()};
+addEventListener('pagehide',saveRun);
+{const d=LDB;db=d;const done=()=>{loaded=true;if(!P)render();resumeRun()};
  d.collection('log').onSnapshot(s=>{log=s.docs.map(x=>({id:x.id,...x.data()}));done();pushWidget()});
  d.collection('checkins').onSnapshot(s=>{checks={};for(const x of s.docs){const v=x.data();checks[v.d||x.id]=v}done()});
  d.collection('prefs').onSnapshot(s=>{for(const x of s.docs)if(x.id==='main')prefs={holds:{...(x.data().holds||{})},audio:{...(x.data().audio||{})},order:{...(x.data().order||{})}};if(!P)render()});}
